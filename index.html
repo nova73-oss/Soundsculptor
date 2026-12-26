@@ -294,14 +294,35 @@ async function exportWav(){if(!ready())return;const usable=tracks.filter(t=>t.bu
   function releaseSample(){if(!sample.env||!ctx)return;const t=ctx.currentTime,g=sample.env.gain;g.cancelScheduledValues(t);g.setValueAtTime(Math.max(.00001,g.value),t);g.setTargetAtTime(.00001,t,Math.max(.001,sample.amp.release/5));setTimeout(()=>{if(sample.source&&sample.env&&sample.env.gain===g)stopSample()},Math.ceil(sample.amp.release*1100+35))}
   window.addEventListener('soundsculptor-trigger-release',()=>{if(sample.retrigger==='STEP')releaseSample()});
   function smoothedSampleBuffer(buffer,begin,end){const sr=buffer.sampleRate,from=Math.max(0,Math.floor(begin*sr)),to=Math.min(buffer.length,Math.ceil(end*sr)),length=Math.max(2,to-from),fade=Math.min(Math.floor(.008*sr),Math.floor(length/4));const result=ctx.createBuffer(buffer.numberOfChannels,length,sr);for(let c=0;c<buffer.numberOfChannels;c++){const input=buffer.getChannelData(c),out=result.getChannelData(c);out.set(input.subarray(from,from+length));for(let i=0;i<fade;i++){const a=i/Math.max(1,fade-1),last=length-fade+i;const left=out[i],right=out[last];out[i]=left*a+right*(1-a);out[last]=right*(1-a)+left*a}}return result}
-function stopSample(keepEnvelope=false){if(sample.ringOsc){try{sample.ringOsc.stop()}catch(e){}sample.ringOsc.disconnect();sample.ringOsc=null}if(sample.ringGain){sample.ringGain.disconnect();sample.ringGain=null}if(sample.source){try{sample.source.stop();sample.source.disconnect()}catch(e){}sample.source=null}if(sample.gain){sample.gain.disconnect();sample.gain=null}if(sample.env&&!keepEnvelope){sample.env.disconnect();sample.env=null}}
+let sliceEnvTimer=null,sliceEnvNext=0;
+ function stopSliceEnv(){if(sliceEnvTimer){clearInterval(sliceEnvTimer);sliceEnvTimer=null}sliceEnvNext=0}
+ function scheduleSliceEnv(){
+  if(!sample.source||!sample.env||!sample.slices||!sample.loop||!sample.buffer||!ctx)return;
+  const count=sample.slices,rate=Math.max(.01,sample.rate),length=(sample.end-sample.start)/rate/count;
+  if(length<=0)return;
+  const gain=sample.env.gain,amp=sample.amp;
+  while(sliceEnvNext<ctx.currentTime+1.5){
+   const at=sliceEnvNext,a=Math.min(amp.attack,length*.35),d=Math.min(amp.decay,length*.3),r=Math.min(amp.release,length*.35);
+   gain.setValueAtTime(.00001,at);
+   gain.linearRampToValueAtTime(1,at+Math.max(.0001,a));
+   gain.linearRampToValueAtTime(Math.max(.00001,amp.sustain),at+Math.max(.0001,a+d));
+   gain.setValueAtTime(Math.max(.00001,amp.sustain),Math.max(at+a+d,at+length-r));
+   gain.linearRampToValueAtTime(.00001,at+length);
+   sliceEnvNext+=length;
+  }
+ }
+ function stopSample(keepEnvelope=false){stopSliceEnv();if(sample.ringOsc){try{sample.ringOsc.stop()}catch(e){}sample.ringOsc.disconnect();sample.ringOsc=null}if(sample.ringGain){sample.ringGain.disconnect();sample.ringGain=null}if(sample.source){try{sample.source.stop();sample.source.disconnect()}catch(e){}sample.source=null}if(sample.gain){sample.gain.disconnect();sample.gain=null}if(sample.env&&!keepEnvelope){sample.env.disconnect();sample.env=null}}
 function playSample(when,pitch=0,sliceIndex=null){if(!sample.buffer||!ctx)return;stopSample(true);const src=ctx.createBufferSource();const d=sample.buffer.duration;if(sample.reverse&&!sample.reverseBuffer){const rev=ctx.createBuffer(sample.buffer.numberOfChannels,sample.buffer.length,sample.buffer.sampleRate);for(let c=0;c<rev.numberOfChannels;c++){const from=sample.buffer.getChannelData(c),to=rev.getChannelData(c);for(let i=0;i<from.length;i++)to[i]=from[from.length-1-i]}sample.reverseBuffer=rev}const raw=sample.reverse?sample.reverseBuffer:sample.buffer;let begin=sample.reverse?d-sample.end:sample.start,end=sample.reverse?d-sample.start:sample.end;if(sliceIndex!==null&&sample.slices){const span=end-begin,idx=sample.reverse?sample.slices-1-sliceIndex:sliceIndex;begin+=span*idx/sample.slices;end=begin+span/sample.slices}src.buffer=smoothedSampleBuffer(raw,begin,end);src.loop=sliceIndex!==null?false:sample.loop;src.loopStart=0;src.loopEnd=src.buffer.duration;src.playbackRate.value=sample.speed*Math.pow(2,pitch/12);const g=ctx.createGain();g.gain.value=sample.mute?0:sample.level;let signal=src;
 if($('sampleRing').checked){const carrier=ctx.createOscillator(),ring=ctx.createGain();carrier.type='sine';carrier.frequency.value=(window.soundOscAFrequency?window.soundOscAFrequency():110);ring.gain.value=0;carrier.connect(ring.gain);signal.connect(ring);signal=ring;carrier.start(when);sample.ringOsc=carrier;sample.ringGain=ring}
 const env=sample.env||ctx.createGain();if(!sample.env){env.gain.value=0;sample.env=env}signal.connect(env);env.connect(g);const at=Math.max(ctx.currentTime,when),a=sample.amp.attack,dec=sample.amp.decay,sus=sample.amp.sustain;env.gain.cancelScheduledValues(at);env.gain.setValueAtTime(.00001,at);env.gain.setTargetAtTime(1,at,Math.max(.0003,a/5));env.gain.setValueAtTime(1,at+a);env.gain.setTargetAtTime(Math.max(.00001,sus),at+a,Math.max(.0003,dec/5));const taps=window.soundSampleInputs||{};
 if(sample.route==='DIRECT'||sample.route==='BOTH')g.connect(window.soundFxEnabled&&window.soundFxEnabled()?window.soundFxMasterInput:ctx.destination);
 if(sample.route==='OSC'&&taps.osc)g.connect(taps.osc);
 if((sample.route==='SHAPER'||sample.route==='BOTH')&&taps.shaper)g.connect(taps.shaper);
-sample.started=when;sample.rate=src.playbackRate.value;sample.activeSlice=sliceIndex;sample.activeBegin=sample.reverse?d-end:begin;sample.activeEnd=sample.reverse?d-begin:end;src.start(when,0);if(!src.loop){const finish=when+(end-begin)/src.playbackRate.value;env.gain.setTargetAtTime(.00001,Math.max(when,finish-sample.amp.release),Math.max(.001,sample.amp.release/5));src.stop(finish+.02)}sample.source=src;sample.gain=g}
+sample.started=when;sample.rate=src.playbackRate.value;sample.activeSlice=sliceIndex;sample.activeBegin=sample.reverse?d-end:begin;sample.activeEnd=sample.reverse?d-begin:end;src.start(when,0);if(!src.loop){const finish=when+(end-begin)/src.playbackRate.value;env.gain.setTargetAtTime(.00001,Math.max(when,finish-sample.amp.release),Math.max(.001,sample.amp.release/5));src.stop(finish+.02)}sample.source=src;sample.gain=g;
+  if(sliceIndex===null&&sample.slices&&sample.loop){
+   env.gain.cancelScheduledValues(at);sliceEnvNext=at;scheduleSliceEnv();sliceEnvTimer=setInterval(scheduleSliceEnv,100);
+  }
+ }
 window.addEventListener('soundsculptor-trigger',e=>{if(sample.buffer&&(sample.slices||sample.retrigger==='PAD')){if(!ready())return;const i=(3-Math.floor(e.detail.step/4))*4+e.detail.step%4;if(sample.slices&&i>=sample.slices)return;playSample(ctx.currentTime+.008,sample.slices?0:($('samplePitch').checked?e.detail.pitch:0),sample.slices?i:null)}});window.addEventListener('soundsculptor-step',e=>{const d=e.detail;if(!sample.buffer||!ctx||sample.retrigger==='FREE'||sample.retrigger==='PAD')return;if(sample.retrigger==='STEP'&&!d.enabled)return;if(sample.retrigger==='CYCLE'&&d.step!==0)return;playSample(Math.max(ctx.currentTime+.008,d.time),sample.slices?0:($('samplePitch').checked?d.pitch:0),sample.slices?((3-Math.floor(d.step/4))*4+d.step%4)%sample.slices:null)});
 $('sampleRoute').onchange=e=>{sample.route=e.target.value;if(sample.source&&ctx)playSample(ctx.currentTime+.02)};
 $('sampleRetrigger').onchange=e=>{sample.retrigger=e.target.value;stopSample();if(sample.retrigger==='FREE'&&sample.buffer&&ctx)playSample(ctx.currentTime+.02)};
