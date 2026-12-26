@@ -549,7 +549,7 @@ function drawSample(){const canvas=$('sampleWave'),c=canvas.getContext('2d'),w=c
    if(sample.source.loop||elapsed<length){
     const x1=Math.max(0,Math.min(w,px(sample.activeBegin)));
     const x2=Math.max(0,Math.min(w,px(sample.activeEnd)));
-    if(x2>x1){c.save();c.fillStyle='rgba(75,180,100,0.16)';c.fillRect(x1,0,x2-x1,h);c.restore()}
+    if(x2>x1){c.save();c.fillStyle='rgba(218,166,85,0.34)';c.fillRect(x1,0,x2-x1,h);c.restore()}
    }
   }
 
