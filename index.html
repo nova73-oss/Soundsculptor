@@ -518,7 +518,20 @@ function drawSample(){const canvas=$('sampleWave'),c=canvas.getContext('2d'),w=c
     if(ox>=0&&ox<=w){c.save();c.strokeStyle='#ff4949';c.lineWidth=2;c.shadowColor='#e52626';c.shadowBlur=4;c.beginPath();c.moveTo(ox,0);c.lineTo(ox,h);c.stroke();c.restore()}
    }
    if(sample.source&&ctx){const lo=sample.activeBegin??sample.start,hi=sample.activeEnd??sample.end,span=Math.max(.001,hi-lo),elapsed=Math.max(0,ctx.currentTime-sample.started)*sample.rate,at=sample.reverse?hi-(sample.source.loop?elapsed%span:Math.min(elapsed,span)):lo+(sample.source.loop?elapsed%span:Math.min(elapsed,span));c.strokeStyle='#68ff8c';c.lineWidth=2;c.beginPath();c.moveTo(px(at),0);c.lineTo(px(at),h);c.stroke()}for(const [t,color] of [[sample.start,'#88e2a0'],[sample.end,'#f1bd70']]){c.strokeStyle=color;c.lineWidth=3;c.beginPath();c.moveTo(px(t),0);c.lineTo(px(t),h);c.stroke()}c.lineWidth=1}
-function updateTrim(which,value){if(!sample.buffer)return;autoSlice=false;sliceCache=null;const d=sample.buffer.duration,margin=Math.min(.02,d/100);if(which==='start')sample.start=Math.min(sample.end-margin,Math.max(0,value*d));else sample.end=Math.max(sample.start+margin,Math.min(d,value*d));dialVisual('sampleStart',sample.start/d);dialVisual('sampleEnd',sample.end/d);$('sampleStartTime').textContent=sample.start.toFixed(2)+' s';$('sampleEndTime').textContent=sample.end.toFixed(2)+' s';drawSample();positionSnapEdges=null;positionReadout()}
+// Refresh a running trimmed loop after a START/END/POSITION change.
+// The active source owns a pre-trimmed buffer, so its loop points alone cannot reach new audio.
+let liveTrimTimer=null;
+function refreshLiveTrim(){
+ if(!sample.buffer||!sample.loop||!sample.source||sample.activeSlice!==null||!ctx)return;
+ clearTimeout(liveTrimTimer);
+ liveTrimTimer=setTimeout(()=>{
+  liveTrimTimer=null;
+  if(sample.buffer&&sample.loop&&sample.source&&sample.activeSlice===null&&ctx){
+   playSample(ctx.currentTime);
+  }
+ },35);
+}
+function updateTrim(which,value){if(!sample.buffer)return;autoSlice=false;sliceCache=null;const d=sample.buffer.duration,margin=Math.min(.02,d/100);if(which==='start')sample.start=Math.min(sample.end-margin,Math.max(0,value*d));else sample.end=Math.max(sample.start+margin,Math.min(d,value*d));dialVisual('sampleStart',sample.start/d);dialVisual('sampleEnd',sample.end/d);$('sampleStartTime').textContent=sample.start.toFixed(2)+' s';$('sampleEndTime').textContent=sample.end.toFixed(2)+' s';drawSample();positionSnapEdges=null;positionReadout();refreshLiveTrim()}
 
 $('sampleImport').onclick=()=>$('sampleFile').click();$('sampleFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio unavailable');const decoder=ctx||new Audio();let b;try{b=await decoder.decodeAudioData(await f.arrayBuffer())}finally{if(decoder!==ctx)await decoder.close()}if(!b.duration)throw Error('Empty audio');sample.buffer=b;window.refreshAutoResolution?.();autoSlice=autoResolution>0;sliceCache=null;sample.reverseBuffer=null;sample.start=0;sample.end=b.duration;$('sampleName').textContent=f.name;updateTrim('start',0);status('Sample loaded: '+f.name)}catch(err){alert('Could not import WAV: '+err.message)}e.target.value=''};
 function dialVisual(id,v){const el=$(id);el.value=Math.round(v*1000);el.querySelector('i').style.transform='rotate('+(-135+270*v)+'deg)';el.setAttribute('aria-valuenow',el.value)}
@@ -553,7 +566,7 @@ function positionSet(v){
  $('sampleEndTime').textContent=sample.end.toFixed(2)+' s';
  dialVisual('samplePosition',v);
  $('samplePositionValue').textContent=$('sampleSnap').checked&&positionSnapEdges?'SL '+(Math.min(positionSnapEdges.length-1,Math.floor(v*(positionSnapEdges.length-1))+1)):Math.round(v*100)+'%';
- drawSample();
+ drawSample();refreshLiveTrim();
 }
 (function(){
  const el=$('samplePosition');let v=0;
