@@ -45,6 +45,11 @@
 #samplePlayer .adsr-preset-header .eq-preset-screen span{position:absolute;right:9px}
 #samplePlayer .sample-render-actions{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important}
 #samplePlayer .sample-render-actions button{font-size:clamp(8px,2vw,10px)!important;padding:8px 1px!important}
+
+#samplePlayer .slice-library{margin:7px 0 12px;min-width:0}
+#samplePlayer .slice-library-screen{display:block;width:100%;height:29px;margin-bottom:5px;padding:0 9px;background:linear-gradient(#292b2b,#101514);border:1px solid #45433c;border-radius:3px;color:#c4a573;text-align:center;font:11px system-ui;letter-spacing:.04em}
+#samplePlayer .slice-library-actions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#samplePlayer .slice-library-actions button{width:100%;min-width:0;height:25px;padding:0 1px!important;border:1px solid #4f514e!important;border-radius:3px!important;background:linear-gradient(145deg,#464442,#222424)!important;box-shadow:inset 0 3px 9px #121212!important;color:#c7bca8!important;font:600 clamp(8px,2vw,10px) system-ui!important}
 </style><style>
 .seqknobs{display:flex!important;justify-content:center!important;align-items:center!important;gap:clamp(10px,4vw,28px)!important}
 .seqknobs .power{width:clamp(56px,15vw,78px)!important;height:clamp(56px,15vw,78px)!important;font-size:32px!important;flex:none;order:2}
@@ -1154,6 +1159,27 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
    let y=0,old=0;el.addEventListener('pointerdown',e=>{y=e.clientY;old=mode;el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(el.hasPointerCapture(e.pointerId))set(old+Math.round((y-e.clientY)/22))});el.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){e.preventDefault();set(mode+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1))}});el.addEventListener('dblclick',()=>set(0));set(0);window.resetSliceMode=()=>set(0);
   })();
 
+  // Session-only independent audio slice library, survives sampler clear/reset.
+  const library=[];let librarySelected=-1;
+  const libraryUI=document.createElement('div');libraryUI.className='slice-library';
+  libraryUI.innerHTML='<select class="slice-library-screen" aria-label="Slice library selection"><option value="">SLICE LIBRARY · EMPTY</option></select><div class="slice-library-actions"><button type="button" data-action="capture">CAPTURE</button><button type="button" data-action="load">LOAD</button><button type="button" data-action="save">SAVE</button><button type="button" data-action="saveas">SAVE AS</button><button type="button" data-action="delete">DELETE</button><button type="button" data-action="clear">CLEAR</button></div>';
+  $('samplePlayer').querySelector('.sample-render-actions').after(libraryUI);
+  const librarySelect=libraryUI.querySelector('select');
+  function libraryRefresh(){librarySelect.replaceChildren();if(!library.length){const o=new Option('SLICE LIBRARY · EMPTY','');librarySelect.add(o);librarySelected=-1;return;}library.forEach((entry,i)=>{const o=new Option(entry.name+' · '+entry.buffer.duration.toFixed(2)+'s',String(i));librarySelect.add(o);});librarySelected=Math.max(0,Math.min(librarySelected,library.length-1));librarySelect.value=String(librarySelected);}
+  librarySelect.addEventListener('change',()=>{librarySelected=Number(librarySelect.value);});
+  function copyLibraryRegion(buffer,a,b){const sr=buffer.sampleRate,from=Math.max(0,Math.floor(a*sr)),to=Math.min(buffer.length,Math.ceil(b*sr));if(to-from<2)return null;const audio=ctx||new (window.AudioContext||window.webkitAudioContext)();const result=audio.createBuffer(buffer.numberOfChannels,to-from,sr);for(let c=0;c<buffer.numberOfChannels;c++)result.getChannelData(c).set(buffer.getChannelData(c).subarray(from,to));if(audio!==ctx)audio.close().catch(()=>{});return result;}
+  function libraryWorkingCopy(){if(!sample.buffer)throw Error('Load or edit a sample first');return copyLibraryRegion(sample.buffer,sample.start,sample.end);}
+  function libraryLoad(){if(librarySelected<0||!library[librarySelected])throw Error('Select a library slice');const entry=library[librarySelected];const buffer=copyLibraryRegion(entry.buffer,0,entry.buffer.duration);stopShuffle();stopSample();if(playing)cleanupPlayback();sample.buffer=buffer;sample.reverseBuffer=null;transientMarkers=null;positionSnapEdges=null;sliceCache=null;sample.start=0;sample.end=buffer.duration;sample.zoom=1;sample.slices=0;freeSlices=false;autoSlice=false;selectedSlice=0;window.resetSliceMode?.();dialVisual('sampleStart',0);dialVisual('sampleEnd',1);$('sampleStartTime').textContent='0.00 s';$('sampleEndTime').textContent=buffer.duration.toFixed(2)+' s';$('sampleName').textContent=entry.name;updateSliceDials();drawSample();status(entry.name+' loaded for editing');}
+  libraryUI.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{try{const action=button.dataset.action;
+   if(action==='capture'){if(!sample.buffer)throw Error('Load a sample first');const edges=regionEdges()||[sample.start,sample.end];let added=0;for(let i=0;i<edges.length-1&&library.length<32;i++){const buffer=copyLibraryRegion(sample.buffer,edges[i],edges[i+1]);if(buffer){library.push({name:'SLICE '+String(library.length+1).padStart(2,'0'),buffer});added++;}}if(!added)throw Error('No space or regions to capture');librarySelected=library.length-added;status(added+' slices captured');}
+   else if(action==='load')libraryLoad();
+   else if(action==='save'){if(librarySelected<0)throw Error('Select a library slice');const buffer=libraryWorkingCopy();if(!buffer)throw Error('Empty selection');library[librarySelected].buffer=buffer;status('Library slice updated');}
+   else if(action==='saveas'){if(library.length>=32)throw Error('Library full (32 slices)');const buffer=libraryWorkingCopy();if(!buffer)throw Error('Empty selection');library.push({name:'SLICE '+String(library.length+1).padStart(2,'0'),buffer});librarySelected=library.length-1;status('New library slice saved');}
+   else if(action==='delete'){if(librarySelected<0)throw Error('Select a library slice');library.splice(librarySelected,1);librarySelected=Math.min(librarySelected,library.length-1);status('Library slice deleted');}
+   else if(action==='clear'){library.length=0;librarySelected=-1;status('Slice library cleared');}
+   libraryRefresh();
+  }catch(e){status(e.message);}}));
+  libraryRefresh();
   // Non-destructive clipboard and single-level waveform undo.
   let waveClipboard=null,waveUndo=null;
   const waveWrap=$('sampleWave').parentElement;
