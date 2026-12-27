@@ -367,13 +367,14 @@
 #wheelPresetOverlay .wheel-preset-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #wheelPresetOverlay button:focus-visible,#wheelPresetOpen:focus-visible{outline:2px solid #c4a573;outline-offset:2px}
 </style><style>
-#wheelPresetBar{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important;align-items:center!important}
+#wheelPresetBar{display:grid!important;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr)!important;gap:6px!important;align-items:center!important}
 #wheelSpanOpen{grid-column:1;grid-row:1}
 #wheelPresetBar>span{grid-column:2;grid-row:1;text-align:center;justify-self:center}
 #wheelPresetOpen{grid-column:3;grid-row:1}
 #wheelPresetBar>span{font-size:clamp(9px,2.1vw,11px);white-space:nowrap;letter-spacing:.07em}
-#wheelPresetBar button{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:clamp(8px,2vw,11px)!important;padding:0 6px!important;gap:3px}
+#wheelPresetBar button{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:clamp(11px,2.7vw,13px)!important;padding:0 8px!important;gap:3px}
 #wheelPresetBar button span{flex:none}
+#wheelPresetBar #wheelSpanOpen,#wheelPresetBar #wheelPresetOpen{display:flex!important;justify-content:space-between!important;align-items:center!important;height:30px!important;color:#c4a573!important;background:linear-gradient(#292b2b,#101514)!important;border:1px solid #45433c!important;border-radius:3px!important;letter-spacing:.02em!important;cursor:pointer!important}
 #wheelSpanOverlay[hidden]{display:none!important}
 #wheelSpanOverlay{position:fixed;inset:0;z-index:10051;background:#111512f5;overflow:auto;padding:16px;box-sizing:border-box}
 #wheelSpanOverlay .wheel-preset-panel{max-width:600px;margin:0 auto;color:#c4a573}
