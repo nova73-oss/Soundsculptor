@@ -50,6 +50,22 @@
 #samplePlayer .slice-library-screen{display:block;width:100%;height:29px;margin-bottom:5px;padding:0 9px;background:linear-gradient(#292b2b,#101514);border:1px solid #45433c;border-radius:3px;color:#c4a573;text-align:center;font:11px system-ui;letter-spacing:.04em}
 #samplePlayer .slice-library-actions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 #samplePlayer .slice-library-actions button{width:100%;min-width:0;height:25px;padding:0 1px!important;border:1px solid #4f514e!important;border-radius:3px!important;background:linear-gradient(145deg,#464442,#222424)!important;box-shadow:inset 0 3px 9px #121212!important;color:#c7bca8!important;font:600 clamp(8px,2vw,10px) system-ui!important}
+
+#samplePlayer .slice-library-screen{display:none!important}
+#samplePlayer .slice-library-open{display:block;width:100%;height:32px;margin-bottom:6px;padding:0 12px!important;background:linear-gradient(#292b2b,#101514)!important;border:1px solid #45433c!important;border-radius:3px!important;color:#c4a573!important;text-align:center!important;font:12px system-ui!important;letter-spacing:.07em}
+#samplePlayer .slice-library-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+#samplePlayer .slice-library-actions button{height:26px!important;font-size:11px!important}
+#sliceLibraryOverlay[hidden]{display:none!important}
+#sliceLibraryOverlay{position:fixed;inset:0;z-index:100090;overflow:auto;background:#141512f5;color:#c7a36d;padding:16px;box-sizing:border-box}
+#sliceLibraryOverlay .library-panel{max-width:650px;margin:auto}
+#sliceLibraryOverlay .library-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #645339;padding:10px 0 15px;letter-spacing:.13em}
+#sliceLibraryOverlay button{background:#22231f;border:1px solid #494031;color:#c7a36d;border-radius:3px;padding:10px;font:11px system-ui;cursor:pointer}
+#sliceLibraryOverlay .library-list{display:grid;gap:6px;margin:14px 0}
+#sliceLibraryOverlay .library-entry{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);align-items:center;gap:5px;padding:6px;border-bottom:1px solid #423b2d}
+#sliceLibraryOverlay .library-entry.selected{background:#353328}
+#sliceLibraryOverlay .library-entry .entry-select{text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#sliceLibraryOverlay .library-clear{width:100%;margin-top:12px}
+@media(max-width:380px){#sliceLibraryOverlay .library-entry{gap:3px}#sliceLibraryOverlay button{padding:8px 5px;font-size:10px}}
 </style><style>
 .seqknobs{display:flex!important;justify-content:center!important;align-items:center!important;gap:clamp(10px,4vw,28px)!important}
 .seqknobs .power{width:clamp(56px,15vw,78px)!important;height:clamp(56px,15vw,78px)!important;font-size:32px!important;flex:none;order:2}
@@ -1180,6 +1196,26 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
    libraryRefresh();
   }catch(e){status(e.message);}}));
   libraryRefresh();
+  // Full-width smoked library selector, two compact exterior actions.
+  const libraryOpen=document.createElement('button');libraryOpen.type='button';libraryOpen.className='slice-library-open';libraryOpen.textContent='SLICE LIBRARY · EMPTY';libraryUI.insertBefore(libraryOpen,libraryUI.querySelector('.slice-library-actions'));
+  const libraryOverlay=document.createElement('div');libraryOverlay.id='sliceLibraryOverlay';libraryOverlay.hidden=true;libraryOverlay.setAttribute('role','dialog');libraryOverlay.setAttribute('aria-modal','true');libraryOverlay.setAttribute('aria-label','Slice library');
+  libraryOverlay.innerHTML='<div class="library-panel"><div class="library-head"><strong>SLICE LIBRARY</strong><button type="button" class="library-close">CLOSE</button></div><div class="library-list"></div><button type="button" class="library-clear">CLEAR LIBRARY</button></div>';
+  document.body.append(libraryOverlay);
+  const libraryActions=libraryUI.querySelector('.slice-library-actions');
+  const internalActions={};for(const name of ['load','save','delete','clear']){const b=libraryActions.querySelector('[data-action="'+name+'"]');internalActions[name]=b;b.remove();}
+  function closeLibrary(){libraryOverlay.hidden=true;libraryOpen.focus();}
+  function renderLibraryMenu(){const list=libraryOverlay.querySelector('.library-list');list.replaceChildren();libraryOpen.textContent=librarySelected>=0&&library[librarySelected]?'SLICE LIBRARY · '+library[librarySelected].name:'SLICE LIBRARY · '+library.length+' STORED';
+   if(!library.length){const empty=document.createElement('div');empty.textContent='NO SLICES CAPTURED';empty.style.padding='18px 4px';list.append(empty);return;}
+   library.forEach((entry,i)=>{const row=document.createElement('div');row.className='library-entry'+(i===librarySelected?' selected':'');const select=document.createElement('button');select.type='button';select.className='entry-select';select.textContent=entry.name+' · '+entry.buffer.duration.toFixed(2)+' s';select.addEventListener('click',()=>{librarySelected=i;libraryRefresh();renderLibraryMenu();});row.append(select);
+    for(const action of ['load','save','delete']){const b=document.createElement('button');b.type='button';b.textContent=action.toUpperCase();b.addEventListener('click',()=>{librarySelected=i;libraryRefresh();internalActions[action].click();renderLibraryMenu();if(action==='load')closeLibrary();});row.append(b);}list.append(row);});
+  }
+  libraryOpen.addEventListener('click',()=>{renderLibraryMenu();libraryOverlay.hidden=false;libraryOverlay.querySelector('.library-close').focus();});
+  libraryOverlay.querySelector('.library-close').addEventListener('click',closeLibrary);
+  libraryOverlay.querySelector('.library-clear').addEventListener('click',()=>{internalActions.clear.click();renderLibraryMenu();});
+  libraryOverlay.addEventListener('click',e=>{if(e.target===libraryOverlay)closeLibrary();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!libraryOverlay.hidden)closeLibrary();});
+  libraryActions.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>queueMicrotask(renderLibraryMenu)));
+  renderLibraryMenu();
   // Non-destructive clipboard and single-level waveform undo.
   let waveClipboard=null,waveUndo=null;
   const waveWrap=$('sampleWave').parentElement;
