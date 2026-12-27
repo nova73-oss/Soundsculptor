@@ -1588,4 +1588,22 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
  wheel.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(mode==='SWELL'&&!(sliceFit&&activeRegion)&&Math.abs(position)>.05)swells.push({t:performance.now(),amount:position*18});set(0);}});
  window.addEventListener('blur',()=>set(0));
  function tick(t){const dt=Math.min(.1,(t-last)/1000);last=t;if(mode==='CRESC/DIM'&&!(sliceFit&&activeRegion)&&Math.abs(position)>.01)dynamic=Math.max(-36,Math.min(9,dynamic+position*9*dt));if(mode==='CRESC/DIM'||mode==='SWELL'||swells.length||activeRegion)emit();requestAnimationFrame(tick);}choose('PITCH');requestAnimationFrame(tick);
-})();</script></body></html>
+})();</script><style>
+#samplePlayer .sample-switch-row label{font-size:11px!important;font-weight:600!important;letter-spacing:0!important}
+#samplePlayer .sample-title{margin:6px 0 5px!important;text-align:left!important}
+</style>
+<script>
+(function(){
+ function placeSampleTitle(){
+  const track=document.querySelector('#samplePlayer .sample-track');
+  const title=track?.querySelector('.sample-title');
+  const edit=track?.querySelector('.wave-edit-tools');
+  if(title && edit && title.nextElementSibling!==edit) edit.before(title);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',placeSampleTitle);
+ else placeSampleTitle();
+ const obs=new MutationObserver(placeSampleTitle);
+ const start=()=>{const track=document.querySelector('#samplePlayer .sample-track');if(track)obs.observe(track,{childList:true,subtree:true});placeSampleTitle()};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script></body></html>
