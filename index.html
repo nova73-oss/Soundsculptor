@@ -373,8 +373,8 @@
 #wheelPresetOpen{grid-column:3;grid-row:1}
 #wheelPresetBar>span{font-size:clamp(9px,2.1vw,11px);white-space:nowrap;letter-spacing:.07em}
 #wheelPresetBar button{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:clamp(11px,2.7vw,13px)!important;padding:0 8px!important;gap:3px}
-#wheelPresetBar button span{flex:none}
-#wheelPresetBar #wheelSpanOpen,#wheelPresetBar #wheelPresetOpen{display:flex!important;justify-content:space-between!important;align-items:center!important;height:30px!important;color:#c4a573!important;background:linear-gradient(#292b2b,#101514)!important;border:1px solid #45433c!important;border-radius:3px!important;letter-spacing:.02em!important;cursor:pointer!important}
+#wheelPresetBar button span{flex:none;position:absolute;right:7px}
+#wheelPresetBar #wheelSpanOpen,#wheelPresetBar #wheelPresetOpen{display:flex!important;position:relative!important;justify-content:center!important;align-items:center!important;text-align:center!important;height:30px!important;color:#c4a573!important;background:linear-gradient(#292b2b,#101514)!important;border:1px solid #45433c!important;border-radius:3px!important;letter-spacing:.02em!important;cursor:pointer!important}
 #wheelSpanOverlay[hidden]{display:none!important}
 #wheelSpanOverlay{position:fixed;inset:0;z-index:10051;background:#111512f5;overflow:auto;padding:16px;box-sizing:border-box}
 #wheelSpanOverlay .wheel-preset-panel{max-width:600px;margin:0 auto;color:#c4a573}
@@ -1250,7 +1250,7 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
  ];
  let wheelPreset=0;
  // Bipolar span controls the maximum pitch distance from the wheel centre.
- const spanPresets=[['FREE +/-12',12],['SEMITONE +/-1',1],['2ND +/-2',2],['MIN 3RD +/-3',3],['MAJ 3RD +/-4',4],['4TH +/-5',5],['TRITONE +/-6',6],['5TH +/-7',7],['MIN 6TH +/-8',8],['MAJ 6TH +/-9',9],['MIN 7TH +/-10',10],['MAJ 7TH +/-11',11],['OCTAVE +/-12',12],['OCT + 5TH +/-19',19],['2 OCT +/-24',24],['3 OCT +/-36',36],['4 OCT +/-48',48],['EXTREME +/-60',60]];
+ const spanPresets=[['FREE +/-12',12],['SEMITONE +/-1',1],['SECOND +/-2',2],['FOURTH +/-5',5],['FIFTH +/-7',7],['OCTAVE +/-12',12],['2 OCT +/-24',24],['EXTREME +/-60',60]];
  let wheelSpan=12;
 
  function snapWheel(semi){const pattern=wheelPresets[wheelPreset][1];if(!pattern)return semi;
