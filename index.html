@@ -22,7 +22,23 @@
 .top{justify-content:center}.brand{text-align:center}.seqhead{display:flex!important;justify-content:center!important;align-items:center!important}.seqhead .rackhead{width:100%;justify-content:center}.seqknobs{display:flex!important;justify-content:center;align-items:center;gap:12px!important}.seqknobs .cell{width:clamp(65px,22%,100px)!important}.seqknobs .power{flex:0 0 43px;width:43px;height:43px;font-size:20px}.seqknobs .metal{font-size:12px;padding:10px 9px;flex:0 0 auto}.seqknobs .metal:focus-visible{outline:2px solid #8effa2}
 .racktools{display:flex;flex-wrap:wrap;align-items:center;gap:5px;justify-content:center}.racktools button,.racktools select{font:10px Arial,sans-serif;letter-spacing:0;border:1px solid #665942;background:#17191a;color:#d6bd8e;border-radius:5px;padding:6px 7px;min-height:30px}.racktools select{max-width:145px;min-width:110px}.racktools button:active{background:#53442f}
 #wavRecord.recording{background:#ae2525!important;color:#fff!important;border-color:#ff7373!important;box-shadow:0 0 9px #c22}#fileActions{max-width:112px}.racktools{gap:4px}
-.pad{height:16px!important;touch-action:none!important;font-size:12px!important;line-height:14px!important;padding:0!important}.pads{grid-template-columns:repeat(4,minmax(0,1fr))!important;row-gap:10px!important}.scopelegend,.scopenote{font:600 clamp(15px,2.8vw,22px) system-ui,sans-serif!important;color:#86ff9e;text-shadow:0 0 6px #43c870}.scopenote{position:absolute;right:12px;bottom:9px;pointer-events:none}.ring-inline.dials-ring-ready>.cell{display:inline-flex;vertical-align:top;width:24%;justify-content:center}.ring-inline{margin-top:8px!important;padding-top:10px!important}.ring-inline h3{font-size:15px!important}.sync-switch{margin:8px 0 0!important}.sample-routing{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px 0;font:12px Arial;color:#d1b77c}.sample-routing select{background:#101510;color:#e6d09b;padding:5px;border:1px solid #75613e}</style><style>
+.pad{height:16px!important;touch-action:none!important;font-size:12px!important;line-height:14px!important;padding:0!important}.pads{grid-template-columns:repeat(4,minmax(0,1fr))!important;row-gap:10px!important}.scopelegend,.scopenote{font:600 clamp(15px,2.8vw,22px) system-ui,sans-serif!important;color:#86ff9e;text-shadow:0 0 6px #43c870}.scopenote{position:absolute;right:12px;bottom:9px;pointer-events:none}.ring-inline.dials-ring-ready>.cell{display:inline-flex;vertical-align:top;width:24%;justify-content:center}.ring-inline{margin-top:8px!important;padding-top:10px!important}.ring-inline h3{font-size:15px!important}.sync-switch{margin:8px 0 0!important}.sample-routing{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px 0;font:12px Arial;color:#d1b77c}.sample-routing select{background:#101510;color:#e6d09b;padding:5px;border:1px solid #75613e}
+/* Unified modulation wheel settings */
+#wheelPresetBar{display:flex!important;justify-content:center!important;gap:14px!important}
+#wheelPresetBar>span{grid-column:auto!important;grid-row:auto!important;flex:0 0 auto;font-size:12px!important}
+#wheelSpanOpen,#wheelPresetOpen{display:none!important}
+#wheelSettingsOpen{width:min(65%,270px)!important;max-width:270px!important;min-width:0!important;height:30px!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;background:linear-gradient(#292b2b,#101514)!important;border:1px solid #45433c!important;border-radius:3px!important;color:#c4a573!important;font-size:12px!important;cursor:pointer!important;padding:0 9px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wheelSettingsOverlay[hidden]{display:none!important}
+#wheelSettingsOverlay{position:fixed;inset:0;z-index:10060;background:#111512f5;overflow:auto;padding:16px;box-sizing:border-box;color:#c4a573}
+#wheelSettingsOverlay .settings-panel{max-width:760px;margin:auto}
+#wheelSettingsOverlay .settings-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;letter-spacing:.12em}
+#wheelSettingsOverlay .settings-columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#wheelSettingsOverlay h3{font-size:13px;letter-spacing:.15em;margin:0 0 10px;color:#c4a573}
+#wheelSettingsOverlay .settings-list{display:grid;gap:7px}
+#wheelSettingsOverlay button{background:#202420;border:1px solid #45433c;border-radius:3px;color:#c4a573;padding:10px;cursor:pointer;text-align:left}
+#wheelSettingsOverlay button.selected{background:#353a30;border-color:#9c8251}
+@media(max-width:430px){#wheelSettingsOverlay .settings-columns{gap:9px}#wheelSettingsOverlay button{font-size:11px;padding:9px 5px}}
+</style><style>
 .seqknobs{display:flex!important;justify-content:center!important;align-items:center!important;gap:clamp(10px,4vw,28px)!important}
 .seqknobs .power{width:clamp(56px,15vw,78px)!important;height:clamp(56px,15vw,78px)!important;font-size:32px!important;flex:none;order:2}
 .seqknobs .cell:first-child{order:1}.seqknobs .cell:last-child{order:3}
@@ -1283,6 +1299,23 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)close();});
  wheelPresets.forEach(([name],i)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.addEventListener('click',()=>{wheelPreset=i;presetOpen.firstChild.textContent=name+' ';set(position);close();});overlay.querySelector('.wheel-preset-list').appendChild(b);});
  presetOpen.addEventListener('click',()=>{overlay.hidden=false;overlay.querySelector('.wheel-preset-close').focus();});
+ // One smoked settings window, with independent SPAN and INCREMENT columns.
+ const settingsOpen=document.createElement('button');settingsOpen.type='button';settingsOpen.id='wheelSettingsOpen';settingsOpen.setAttribute('aria-haspopup','dialog');
+ presetBar.appendChild(settingsOpen);
+ const settingsOverlay=document.createElement('div');settingsOverlay.id='wheelSettingsOverlay';settingsOverlay.hidden=true;settingsOverlay.setAttribute('role','dialog');settingsOverlay.setAttribute('aria-modal','true');settingsOverlay.setAttribute('aria-label','Mod wheel settings');
+ settingsOverlay.innerHTML='<div class="settings-panel"><div class="settings-head"><strong>MOD WHEEL SETTINGS</strong><button type="button" class="settings-close">CLOSE</button></div><div class="settings-columns"><section><h3>SPAN</h3><div class="settings-list" id="settingsSpans"></div></section><section><h3>INCREMENT</h3><div class="settings-list" id="settingsIncrements"></div></section></div></div>';
+ document.body.appendChild(settingsOverlay);
+ let chosenSpan=0,chosenIncrement=0;
+ function updateSettings(){settingsOpen.textContent=spanPresets[chosenSpan][0]+' · '+wheelPresets[chosenIncrement][0];settingsOverlay.querySelectorAll('[data-span]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.span)===chosenSpan));settingsOverlay.querySelectorAll('[data-increment]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.increment)===chosenIncrement));}
+ spanPresets.forEach(([name],i)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.span=i;b.addEventListener('click',()=>{spanOverlay.querySelectorAll('.wheel-preset-list button')[i].click();chosenSpan=i;updateSettings();});settingsOverlay.querySelector('#settingsSpans').appendChild(b);});
+ wheelPresets.forEach(([name],i)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.increment=i;b.addEventListener('click',()=>{overlay.querySelectorAll('.wheel-preset-list button')[i].click();chosenIncrement=i;updateSettings();});settingsOverlay.querySelector('#settingsIncrements').appendChild(b);});
+ const closeSettings=()=>{settingsOverlay.hidden=true;settingsOpen.focus();};
+ settingsOpen.addEventListener('click',()=>{updateSettings();settingsOverlay.hidden=false;settingsOverlay.querySelector('.settings-close').focus();});
+ settingsOverlay.querySelector('.settings-close').addEventListener('click',closeSettings);
+ settingsOverlay.addEventListener('click',e=>{if(e.target===settingsOverlay)closeSettings();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!settingsOverlay.hidden)closeSettings();});
+ updateSettings();
+
 
  const thumb=wheel.querySelector('.pitch-thumb');
  function emit(){let swell=0;const now=performance.now();swells=swells.filter(x=>now-x.t<1600);for(const x of swells){const phase=(now-x.t)/1600;swell+=x.amount*Math.sin(Math.PI*phase);}let fitted=0;if(sliceFit&&activeRegion&&(mode==='SWELL'||mode==='CRESC/DIM')){const phase=Math.max(0,Math.min(1,(now-activeRegion.start)/activeRegion.duration));fitted=mode==='SWELL'?fitGesture*18*Math.sin(Math.PI*phase):fitGesture*18*phase;swell=0;}const expression=mode==='EXPRESSION'?position*.7:0;const db=Math.max(-42,Math.min(12,dynamic+expression+swell+fitted));const gain=Math.pow(10,db/20);window.soundPerformanceGain=gain;window.dispatchEvent(new CustomEvent('soundsculptor-performance',{detail:{gain,db}}));}
