@@ -89,6 +89,12 @@
 #samplePlayer .slice-library-actions [data-action="capture"]{grid-column:2!important}
 #samplePlayer .slice-library-actions [data-action="saveas"]{grid-column:3!important}
 #samplePlayer .slice-library-actions button{width:100%!important;height:32px!important;min-width:0!important;margin:0!important}
+
+#sliceLibraryOverlay .library-entry .library-led{appearance:none;-webkit-appearance:none;width:12px!important;height:12px!important;min-width:12px;border-radius:50%;border:1px solid #52604d;background:#263a2b;box-shadow:inset 0 1px 3px #101710;cursor:pointer;margin:0 3px}
+#sliceLibraryOverlay .library-entry .library-led:checked{background:#71d28b;box-shadow:0 0 7px #5cba77,inset 0 0 2px #b4ffd0;border-color:#69b77b}
+#sliceLibraryOverlay .library-entry .entry-select.playing{color:#92d5a1!important;background:#2c382e!important}
+#sliceLibraryOverlay .library-actions{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important}
+#sliceLibraryOverlay .library-actions button{font-size:clamp(9px,2vw,11px)!important;padding:9px 2px!important}
 </style><style>
 .seqknobs{display:flex!important;justify-content:center!important;align-items:center!important;gap:clamp(10px,4vw,28px)!important}
 .seqknobs .power{width:clamp(56px,15vw,78px)!important;height:clamp(56px,15vw,78px)!important;font-size:32px!important;flex:none;order:2}
@@ -1220,22 +1226,39 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
   }catch(e){status(e.message);}}));
   libraryRefresh();
   // Full-width smoked library selector, two compact exterior actions.
-  const libraryOpen=document.createElement('button');libraryOpen.type='button';libraryOpen.className='slice-library-open';libraryOpen.textContent='SLICE LIBRARY · EMPTY';libraryUI.insertBefore(libraryOpen,libraryUI.querySelector('.slice-library-actions'));
+  const libraryOpen=document.createElement('button');libraryOpen.type='button';libraryOpen.className='slice-library-open';libraryOpen.textContent='LIBRARY';libraryUI.insertBefore(libraryOpen,libraryUI.querySelector('.slice-library-actions'));
   const libraryOverlay=document.createElement('div');libraryOverlay.id='sliceLibraryOverlay';libraryOverlay.hidden=true;libraryOverlay.setAttribute('role','dialog');libraryOverlay.setAttribute('aria-modal','true');libraryOverlay.setAttribute('aria-label','Slice library');
-  libraryOverlay.innerHTML='<div class="library-panel"><div class="library-head"><strong>SLICE LIBRARY</strong><button type="button" class="library-close">CLOSE</button></div><div class="library-list"></div><div class="library-actions"><button type="button" data-library-action="load">LOAD</button><button type="button" data-library-action="save">SAVE</button><button type="button" data-library-action="delete">DELETE</button></div><div class="library-pack-actions"><button type="button" data-pack="selected">PACK SELECTED</button><button type="button" data-pack="all">PACK ALL</button></div><button type="button" class="library-clear">CLEAR LIBRARY</button></div>';
+  libraryOverlay.innerHTML='<div class="library-panel"><div class="library-head"><strong>SLICE LIBRARY</strong><button type="button" class="library-close">CLOSE</button></div><div class="library-list"></div><div class="library-actions"><button type="button" data-library-action="load">LOAD</button><button type="button" data-library-action="save">SAVE</button><button type="button" data-library-action="delete">DELETE</button><button type="button" data-library-action="rename">RENAME</button><button type="button" data-library-action="merge">MERGE LOAD</button></div><div class="library-pack-actions"><button type="button" data-pack="selected">PACK SELECTED</button><button type="button" data-pack="all">PACK ALL</button></div><button type="button" class="library-clear">CLEAR LIBRARY</button></div>';
   document.body.append(libraryOverlay);
   const libraryActions=libraryUI.querySelector('.slice-library-actions');
   const internalActions={};for(const name of ['load','save','delete','clear']){const b=libraryActions.querySelector('[data-action="'+name+'"]');internalActions[name]=b;b.remove();}
-  function closeLibrary(){libraryOverlay.hidden=true;libraryOpen.focus();}
+  function closeLibrary(){stopPreview();libraryOverlay.hidden=true;libraryOpen.focus();}
+  let previewSource=null,previewEntry=null;
+  function stopPreview(){if(previewSource){try{previewSource.stop()}catch(e){}try{previewSource.disconnect()}catch(e){}}previewSource=null;previewEntry=null;}
+  async function togglePreview(entry){
+   if(previewEntry===entry){stopPreview();renderLibraryMenu();return;}
+   stopPreview();const audio=ctx||new (window.AudioContext||window.webkitAudioContext)();await audio.resume();
+   const src=audio.createBufferSource();src.buffer=entry.buffer;const gain=audio.createGain();gain.gain.value=.65;src.connect(gain).connect(audio.destination);previewSource=src;previewEntry=entry;
+   src.onended=()=>{if(previewSource===src){previewSource=null;previewEntry=null;renderLibraryMenu();}};
+   src.start();renderLibraryMenu();
+  }
+  function loadMergedLibrary(){
+   const entries=library.filter(e=>packSelections.has(e));if(!entries.length)throw Error('Select library slices using green LEDs');
+   stopPreview();const audio=ctx||new (window.AudioContext||window.webkitAudioContext)();const rate=entries[0].buffer.sampleRate;
+   const length=Math.max(...entries.map(e=>Math.ceil(e.buffer.duration*rate)));if(length>rate*600)throw Error('Merged sample exceeds 10 minutes');
+   const channels=Math.min(2,Math.max(...entries.map(e=>e.buffer.numberOfChannels))),merged=audio.createBuffer(channels,length,rate);
+   for(let c=0;c<channels;c++){const dst=merged.getChannelData(c);for(const entry of entries){const b=entry.buffer,src=b.getChannelData(Math.min(c,b.numberOfChannels-1));for(let i=0;i<Math.min(length,Math.ceil(b.duration*rate));i++){const pos=i*b.sampleRate/rate,j=Math.min(src.length-1,Math.floor(pos)),k=Math.min(src.length-1,j+1);dst[i]+=(src[j]*(1-(pos-j))+src[k]*(pos-j))/entries.length;}}}
+   stopShuffle();stopSample();if(playing)cleanupPlayback();sample.buffer=merged;sample.reverseBuffer=null;transientMarkers=null;positionSnapEdges=null;sliceCache=null;sample.start=0;sample.end=merged.duration;sample.zoom=1;sample.slices=0;freeSlices=false;autoSlice=false;selectedSlice=0;window.resetSliceMode?.();dialVisual('sampleStart',0);dialVisual('sampleEnd',1);$('sampleStartTime').textContent='0.00 s';$('sampleEndTime').textContent=merged.duration.toFixed(2)+' s';$('sampleName').textContent='Merged library ('+entries.length+')';updateSliceDials();drawSample();status(entries.length+' slices merged into one sample');
+  }
   const packSelections=new Set();
-  function renderLibraryMenu(){const list=libraryOverlay.querySelector('.library-list');list.replaceChildren();libraryOpen.textContent=librarySelected>=0&&library[librarySelected]?'SLICE LIBRARY · '+library[librarySelected].name:'SLICE LIBRARY · '+library.length+' STORED';
+  function renderLibraryMenu(){const list=libraryOverlay.querySelector('.library-list');list.replaceChildren();libraryOpen.textContent='LIBRARY';
    if(!library.length){const empty=document.createElement('div');empty.textContent='NO SLICES CAPTURED';empty.style.padding='18px 4px';list.append(empty);return;}
-   library.forEach((entry,i)=>{const row=document.createElement('div');row.className='library-entry'+(i===librarySelected?' selected':'');const select=document.createElement('button');select.type='button';select.className='entry-select';select.textContent=entry.name+' · '+entry.buffer.duration.toFixed(2)+' s';select.addEventListener('click',()=>{librarySelected=i;libraryRefresh();renderLibraryMenu();});row.append(select);const tick=document.createElement('input');tick.type='checkbox';tick.checked=packSelections.has(entry);tick.setAttribute('aria-label','Include '+entry.name+' in selected pack');tick.addEventListener('change',()=>{if(tick.checked)packSelections.add(entry);else packSelections.delete(entry);});row.insertBefore(tick,select);
+   library.forEach((entry,i)=>{const row=document.createElement('div');row.className='library-entry'+(i===librarySelected?' selected':'');const select=document.createElement('button');select.type='button';select.className='entry-select';select.textContent=(previewEntry===entry?'■ ':'▶ ')+entry.name+' · '+entry.buffer.duration.toFixed(2)+' s';if(previewEntry===entry)select.classList.add('playing');select.addEventListener('click',()=>{librarySelected=i;libraryRefresh();togglePreview(entry).catch(e=>status('Preview: '+e.message));});row.append(select);const tick=document.createElement('input');tick.type='checkbox';tick.className='library-led';tick.checked=packSelections.has(entry);tick.setAttribute('aria-label','Include '+entry.name+' in selected pack');tick.addEventListener('change',()=>{if(tick.checked)packSelections.add(entry);else packSelections.delete(entry);});row.insertBefore(tick,select);
     list.append(row);});
   }
   libraryOpen.addEventListener('click',()=>{renderLibraryMenu();libraryOverlay.hidden=false;libraryOverlay.querySelector('.library-close').focus();});
   libraryOverlay.querySelector('.library-close').addEventListener('click',closeLibrary);
-  libraryOverlay.querySelectorAll('[data-library-action]').forEach(b=>b.addEventListener('click',()=>{if(librarySelected<0)return;const action=b.dataset.libraryAction;internalActions[action].click();renderLibraryMenu();if(action==='load')closeLibrary();}));
+  libraryOverlay.querySelectorAll('[data-library-action]').forEach(b=>b.addEventListener('click',()=>{if(librarySelected<0)return;const action=b.dataset.libraryAction;if(action==='rename'){const entry=library[librarySelected];const name=prompt('Rename slice',entry.name);if(name!==null&&name.trim()){entry.name=name.trim().slice(0,60);libraryRefresh();}}else if(action==='merge'){try{loadMergedLibrary();closeLibrary();}catch(e){status(e.message);}}else{stopPreview();internalActions[action].click();if(action==='load')closeLibrary();}renderLibraryMenu();}));
   libraryOverlay.querySelectorAll('[data-pack]').forEach(b=>b.addEventListener('click',async()=>{try{
    const entries=b.dataset.pack==='all'?library.slice():library.filter(entry=>packSelections.has(entry));
    if(!entries.length)throw Error('No library slices selected');
