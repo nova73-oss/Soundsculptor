@@ -798,7 +798,7 @@ let sliceEnvTimer=null,sliceEnvNext=0;
    sliceEnvNext+=length;
   }
  }
- let grainTimer=null,grainBus=null,grainSources=[],grainEpoch=0,grainCursor=0,grainCursorB=0,grainRegionStart=0,grainRegionEnd=0;
+ let grainTimer=null,grainBus=null,grainSources=[],grainEpoch=0,grainCursor=0;
 const grainSettings={size:120,density:18,spray:10,jitter:0};
 
 function stopSample(keepEnvelope=false){if(window.soundSampleGranularMode||grainTimer!==null)stopGranular();if(!keepEnvelope)window.dispatchEvent(new CustomEvent('soundsculptor-slice-stop'));stopSliceEnv();sample.activeSlice=null;if(!keepEnvelope)notifySlice(-1);if(sample.ringOsc){try{sample.ringOsc.stop()}catch(e){}sample.ringOsc.disconnect();sample.ringOsc=null}if(sample.ringGain){sample.ringGain.disconnect();sample.ringGain=null}if(sample.secondSource){try{sample.secondSource.stop();sample.secondSource.disconnect()}catch(e){}sample.secondSource=null}if(sample.source){try{sample.source.stop();sample.source.disconnect()}catch(e){}sample.source=null}if(sample.gain){sample.gain.disconnect();sample.gain=null}if(sample.env&&!keepEnvelope){sample.env.disconnect();sample.env=null}}
@@ -898,7 +898,7 @@ function sliceEdges(){
  sliceCache={key,edges};return edges;
 }
 
-function stopGranular(){grainEpoch++;if(grainTimer!==null){clearInterval(grainTimer);grainTimer=null;}for(const voice of grainSources){try{voice.stop()}catch(_){}}grainSources=[];if(grainBus){try{grainBus.disconnect()}catch(_){ }grainBus=null;}}
+function stopGranular(){if(grainReleaseTimer!==null){clearTimeout(grainReleaseTimer);grainReleaseTimer=null;}grainEnvelope=null;grainEpoch++;if(grainTimer!==null){clearInterval(grainTimer);grainTimer=null;}for(const voice of grainSources){try{voice.stop()}catch(_){}}grainSources=[];if(grainBus){try{grainBus.disconnect()}catch(_){ }grainBus=null;}}
 function playGranular(when,pitch=0,sliceIndex=null){
  if(!sample.buffer||!ctx)return;
  stopSample(true);
@@ -906,9 +906,14 @@ function playGranular(when,pitch=0,sliceIndex=null){
  if(sliceIndex!==null&&(sample.slices||freeSlices)){const edges=regionEdges()||[begin,end],i=((sliceIndex%(edges.length-1))+(edges.length-1))%(edges.length-1);begin=edges[i];end=edges[i+1];}
  begin=Math.max(0,Math.min(b.duration-.001,begin));end=Math.min(b.duration,Math.max(begin+.001,end));
  const bus=ctx.createGain();grainBus=bus;bus.gain.value=sample.mute?0:sample.level;
- const eq=makeSampleEqChain();if(eq){bus.connect(eq[0]);eq[eq.length-1].connect(getSampleCaptureBus());eq[eq.length-1].connect(window.soundFxEnabled&&window.soundFxEnabled()?window.soundFxMasterInput:ctx.destination);}else{bus.connect(getSampleCaptureBus());bus.connect(window.soundFxEnabled&&window.soundFxEnabled()?window.soundFxMasterInput:ctx.destination);}
- const epoch=++grainEpoch;grainCursor=begin;grainCursorB=begin+(end-begin)*(sample.dualOffset||0);grainRegionStart=begin;grainRegionEnd=end;
+ const envelope=ctx.createGain();grainEnvelope=envelope;bus.connect(envelope);
+ const at0=Math.max(ctx.currentTime,when||ctx.currentTime),a=Math.max(.001,sample.amp.attack),d=Math.max(.001,sample.amp.decay);
+ envelope.gain.setValueAtTime(.00001,at0);envelope.gain.linearRampToValueAtTime(1,at0+a);
+ envelope.gain.linearRampToValueAtTime(Math.max(.00001,sample.amp.sustain),at0+a+d);
+ const eq=makeSampleEqChain();if(eq){envelope.connect(eq[0]);eq[eq.length-1].connect(getSampleCaptureBus());eq[eq.length-1].connect(window.soundFxEnabled&&window.soundFxEnabled()?window.soundFxMasterInput:ctx.destination);}else{envelope.connect(getSampleCaptureBus());envelope.connect(window.soundFxEnabled&&window.soundFxEnabled()?window.soundFxMasterInput:ctx.destination);}
+ const epoch=++grainEpoch;grainCursor=begin;
  const tick=()=>{if(epoch!==grainEpoch||!grainBus||!ctx)return;
+ if(!sample.loop && grainCursor>=end){if(grainTimer!==null){clearInterval(grainTimer);grainTimer=null;}const release=Math.max(.005,sample.amp.release);envelope.gain.cancelScheduledValues(ctx.currentTime);envelope.gain.setTargetAtTime(.00001,ctx.currentTime,release/4);grainReleaseTimer=setTimeout(()=>{if(epoch===grainEpoch)stopGranular();},Math.ceil((release+.1)*1000));return;}
  const now=ctx.currentTime,rate=Math.max(.01,sample.speed)*Math.pow(2,(pitch+(window.soundPitchBend||0))/12),size=Math.max(.01,grainSettings.size/1000),period=1/Math.max(1,grainSettings.density);
  const start=Math.max(now,when||now),spread=(end-begin)*grainSettings.spray/100,random=(Math.random()*2-1)*spread;
  const offset=Math.max(begin,Math.min(end-.001,grainCursor+random));
@@ -917,7 +922,7 @@ function playGranular(when,pitch=0,sliceIndex=null){
  const jitter=(Math.random()*2-1)*period*grainSettings.jitter/100;const at=Math.max(now,start+jitter);
  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(1,at+duration*.5);gain.gain.linearRampToValueAtTime(0,at+duration);
  src.connect(gain);gain.connect(bus);src.start(at,offset,duration*rate);src.stop(at+duration+.005);grainSources.push(src);src.onended=()=>{grainSources=grainSources.filter(v=>v!==src);try{src.disconnect();gain.disconnect()}catch(_){}};
- grainCursorB+=period*Math.max(0,sample.speed*(sample.dualSpeed||1));if(grainCursorB>=end)grainCursorB=begin+(grainCursorB-begin)%(end-begin);grainCursor+=period*Math.max(0,sample.speed);if(grainCursor>=end){if(sample.loop)grainCursor=begin+(grainCursor-begin)%(end-begin);else{stopGranular();}}
+ grainCursor+=period*Math.max(0,sample.speed);if(grainCursor>=end){if(sample.loop)grainCursor=begin+(grainCursor-begin)%(end-begin);else{grainCursor=end;}}
  };
  tick();if(grainBus&&epoch===grainEpoch)grainTimer=setInterval(tick,1000/Math.max(1,grainSettings.density));
  sample.activeSlice=sliceIndex;drawSample();
@@ -925,7 +930,7 @@ function playGranular(when,pitch=0,sliceIndex=null){
 window.soundSampleGranularMode=false;
 const modeButton=$('sampleModeSelect'),granularPanel=$('granularControls');
 modeButton.addEventListener('click',()=>{window.soundSampleGranularMode=!window.soundSampleGranularMode;modeButton.textContent=window.soundSampleGranularMode?'GRANULAR':'SAMPLE';modeButton.setAttribute('aria-pressed',String(window.soundSampleGranularMode));granularPanel.hidden=!window.soundSampleGranularMode;stopSample();});
-for(const [id,key,suffix] of [['grainSize','size',' ms'],['grainDensity','density',' /s'],['grainSpray','spray','%'],['grainJitter','jitter','%']]){$(id).addEventListener('input',e=>{grainSettings[key]=Number(e.target.value);$(id+'Value').textContent=grainSettings[key]+suffix;if(grainTimer&&key==='density'){clearInterval(grainTimer);grainTimer=null;stopGranular();playGranular(ctx.currentTime);}});}
+for(const [id,key,suffix] of [['grainSize','size',' ms'],['grainDensity','density',' /s'],['grainSpray','spray','%'],['grainJitter','jitter','%']]){$(id).addEventListener('input',e=>{grainSettings[key]=Number(e.target.value);$(id+'Value').textContent=grainSettings[key]+suffix;if(grainTimer!==null&&key==='density'){clearInterval(grainTimer);grainTimer=null;stopGranular();playGranular(ctx.currentTime);}});}
 
 function playSample(when,pitch=0,sliceIndex=null){if(!sample.buffer||!ctx)return;if(window.soundSampleGranularMode){playGranular(when,pitch,sliceIndex);return;}if(sliceIndex!==null){const count=sliceCount(),i=((Math.floor(sliceIndex)%count)+count)%count;pitch+=slicePitches[i]||0;selectedSlice=i;updateSliceDials();}stopSample(true);const src=ctx.createBufferSource();const d=sample.buffer.duration;if(sample.reverse&&!sample.reverseBuffer){const rev=ctx.createBuffer(sample.buffer.numberOfChannels,sample.buffer.length,sample.buffer.sampleRate);for(let c=0;c<rev.numberOfChannels;c++){const from=sample.buffer.getChannelData(c),to=rev.getChannelData(c);for(let i=0;i<from.length;i++)to[i]=from[from.length-1-i]}sample.reverseBuffer=rev}const raw=sample.reverse?sample.reverseBuffer:sample.buffer;let begin=sample.reverse?d-sample.end:sample.start,end=sample.reverse?d-sample.start:sample.end;if(sliceIndex!==null&&(sample.slices||freeSlices)){const edges=regionEdges()||[sample.start,sample.end],count=edges.length-1;const idx=sample.reverse?count-1-(sliceIndex%count):sliceIndex%count;begin=sample.reverse?d-edges[idx+1]:edges[idx];end=sample.reverse?d-edges[idx]:edges[idx+1]}src.buffer=smoothedSampleBuffer(raw,begin,end);src.loop=sliceIndex!==null?false:sample.loop;src.loopStart=0;src.loopEnd=src.buffer.duration;src.playbackRate.value=sample.speed*Math.pow(2,(pitch+(window.soundPitchBend||0))/12);const g=ctx.createGain();g.gain.value=sample.mute?0:sample.level;
 const dualMixNode=ctx.createGain(),voiceA=ctx.createGain();
@@ -1093,18 +1098,13 @@ function drawSample(){const canvas=$('sampleWave'),c=canvas.getContext('2d'),w=c
   // Envelope is a full-width reference overlay, independent of slices and trim.
   const amp=sample.amp,attack=Math.min(.85,amp.attack/5),decay=Math.min(.85-attack,amp.decay/5),release=Math.min(.8,amp.release/5);
   const yy=v=>h-7-v*(h-14),xx=v=>v*w;
-  c.save();c.strokeStyle='#e6bb7a';c.lineWidth=2.8;c.beginPath();c.moveTo(xx(0),yy(0));c.lineTo(xx(attack),yy(1));c.lineTo(xx(attack+decay),yy(amp.sustain));c.lineTo(xx(1-release),yy(amp.sustain));c.lineTo(xx(1),yy(0));c.stroke();c.restore();if(transientMarkers){c.save();c.strokeStyle='rgba(235,151,77,.58)';c.lineWidth=1;for(const t of transientMarkers.slice(1,-1)){const x=px(t);if(x>=0&&x<=w){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}}c.restore()}if(sample.slices){c.save();c.strokeStyle='rgba(175,183,181,.75)';c.lineWidth=1;for(let j=1;j<sample.slices;j++){const x=px(sliceEdges()[j]);c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}c.restore()}if(sample.dual&&!window.soundSampleGranularMode){
+  c.save();c.strokeStyle='#e6bb7a';c.lineWidth=2.8;c.beginPath();c.moveTo(xx(0),yy(0));c.lineTo(xx(attack),yy(1));c.lineTo(xx(attack+decay),yy(amp.sustain));c.lineTo(xx(1-release),yy(amp.sustain));c.lineTo(xx(1),yy(0));c.stroke();c.restore();if(transientMarkers){c.save();c.strokeStyle='rgba(235,151,77,.58)';c.lineWidth=1;for(const t of transientMarkers.slice(1,-1)){const x=px(t);if(x>=0&&x<=w){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}}c.restore()}if(sample.slices){c.save();c.strokeStyle='rgba(175,183,181,.75)';c.lineWidth=1;for(let j=1;j<sample.slices;j++){const x=px(sliceEdges()[j]);c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}c.restore()}if(sample.dual){
     // Red marker shows Voice B's offset within the currently selected region.
     const lo=sample.activeSlice!=null?(sample.activeBegin??sample.start):sample.start;
     const hi=sample.activeSlice!=null?(sample.activeEnd??sample.end):sample.end;
     const offsetTime=lo+Math.max(0,hi-lo)*sample.dualOffset;
     const ox=px(offsetTime);
     if(ox>=0&&ox<=w){c.save();c.strokeStyle='#ff4949';c.lineWidth=2;c.shadowColor='#e52626';c.shadowBlur=4;c.beginPath();c.moveTo(ox,0);c.lineTo(ox,h);c.stroke();c.restore()}
-   }
-   if(window.soundSampleGranularMode&&grainTimer!==null&&grainRegionEnd>grainRegionStart){
-     c.save();c.lineWidth=2;c.shadowBlur=5;
-     const marker=(at,color)=>{const x=px(at);if(x>=0&&x<=w){c.strokeStyle=color;c.shadowColor=color;c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}};
-     marker(grainCursor,'#45aaff');if(sample.dual)marker(grainCursorB,'#ff6262');c.restore();
    }
    if(sample.source&&ctx){const lo=sample.activeBegin??sample.start,hi=sample.activeEnd??sample.end,span=Math.max(.001,hi-lo),elapsed=Math.max(0,ctx.currentTime-sample.started)*sample.rate,at=sample.reverse?hi-(sample.source.loop?elapsed%span:Math.min(elapsed,span)):lo+(sample.source.loop?elapsed%span:Math.min(elapsed,span));c.strokeStyle='#68ff8c';c.lineWidth=2;c.beginPath();c.moveTo(px(at),0);c.lineTo(px(at),h);c.stroke()}for(const [t,color] of [[sample.start,'#88e2a0'],[sample.end,'#f1bd70']]){c.strokeStyle=color;c.lineWidth=3;c.beginPath();c.moveTo(px(t),0);c.lineTo(px(t),h);c.stroke()}c.lineWidth=1}
 // Refresh a running trimmed loop after a START/END/POSITION change.
