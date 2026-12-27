@@ -66,6 +66,13 @@
 #sliceLibraryOverlay .library-entry .entry-select{text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #sliceLibraryOverlay .library-clear{width:100%;margin-top:12px}
 @media(max-width:380px){#sliceLibraryOverlay .library-entry{gap:3px}#sliceLibraryOverlay button{padding:8px 5px;font-size:10px}}
+
+#samplePlayer .slice-library-actions button{height:32px!important;background:linear-gradient(#292b2b,#101514)!important;border:1px solid #45433c!important;border-radius:3px!important;box-shadow:inset 0 2px 5px #070909!important;color:#c4a573!important;font:12px system-ui!important;letter-spacing:.06em!important}
+#sliceLibraryOverlay .library-list{max-height:min(62vh,560px);overflow-y:auto;overscroll-behavior:contain;padding-right:3px}
+#sliceLibraryOverlay .library-entry{display:block;padding:3px 0;border-bottom:1px solid #423b2d}
+#sliceLibraryOverlay .library-entry .entry-select{display:block;width:100%;text-align:left;padding:13px 12px}
+#sliceLibraryOverlay .library-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 5px}
+#sliceLibraryOverlay .library-actions button{width:100%;text-align:center}
 </style><style>
 .seqknobs{display:flex!important;justify-content:center!important;align-items:center!important;gap:clamp(10px,4vw,28px)!important}
 .seqknobs .power{width:clamp(56px,15vw,78px)!important;height:clamp(56px,15vw,78px)!important;font-size:32px!important;flex:none;order:2}
@@ -1199,7 +1206,7 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
   // Full-width smoked library selector, two compact exterior actions.
   const libraryOpen=document.createElement('button');libraryOpen.type='button';libraryOpen.className='slice-library-open';libraryOpen.textContent='SLICE LIBRARY · EMPTY';libraryUI.insertBefore(libraryOpen,libraryUI.querySelector('.slice-library-actions'));
   const libraryOverlay=document.createElement('div');libraryOverlay.id='sliceLibraryOverlay';libraryOverlay.hidden=true;libraryOverlay.setAttribute('role','dialog');libraryOverlay.setAttribute('aria-modal','true');libraryOverlay.setAttribute('aria-label','Slice library');
-  libraryOverlay.innerHTML='<div class="library-panel"><div class="library-head"><strong>SLICE LIBRARY</strong><button type="button" class="library-close">CLOSE</button></div><div class="library-list"></div><button type="button" class="library-clear">CLEAR LIBRARY</button></div>';
+  libraryOverlay.innerHTML='<div class="library-panel"><div class="library-head"><strong>SLICE LIBRARY</strong><button type="button" class="library-close">CLOSE</button></div><div class="library-list"></div><div class="library-actions"><button type="button" data-library-action="load">LOAD</button><button type="button" data-library-action="save">SAVE</button><button type="button" data-library-action="delete">DELETE</button></div><button type="button" class="library-clear">CLEAR LIBRARY</button></div>';
   document.body.append(libraryOverlay);
   const libraryActions=libraryUI.querySelector('.slice-library-actions');
   const internalActions={};for(const name of ['load','save','delete','clear']){const b=libraryActions.querySelector('[data-action="'+name+'"]');internalActions[name]=b;b.remove();}
@@ -1207,10 +1214,11 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
   function renderLibraryMenu(){const list=libraryOverlay.querySelector('.library-list');list.replaceChildren();libraryOpen.textContent=librarySelected>=0&&library[librarySelected]?'SLICE LIBRARY · '+library[librarySelected].name:'SLICE LIBRARY · '+library.length+' STORED';
    if(!library.length){const empty=document.createElement('div');empty.textContent='NO SLICES CAPTURED';empty.style.padding='18px 4px';list.append(empty);return;}
    library.forEach((entry,i)=>{const row=document.createElement('div');row.className='library-entry'+(i===librarySelected?' selected':'');const select=document.createElement('button');select.type='button';select.className='entry-select';select.textContent=entry.name+' · '+entry.buffer.duration.toFixed(2)+' s';select.addEventListener('click',()=>{librarySelected=i;libraryRefresh();renderLibraryMenu();});row.append(select);
-    for(const action of ['load','save','delete']){const b=document.createElement('button');b.type='button';b.textContent=action.toUpperCase();b.addEventListener('click',()=>{librarySelected=i;libraryRefresh();internalActions[action].click();renderLibraryMenu();if(action==='load')closeLibrary();});row.append(b);}list.append(row);});
+    list.append(row);});
   }
   libraryOpen.addEventListener('click',()=>{renderLibraryMenu();libraryOverlay.hidden=false;libraryOverlay.querySelector('.library-close').focus();});
   libraryOverlay.querySelector('.library-close').addEventListener('click',closeLibrary);
+  libraryOverlay.querySelectorAll('[data-library-action]').forEach(b=>b.addEventListener('click',()=>{if(librarySelected<0)return;const action=b.dataset.libraryAction;internalActions[action].click();renderLibraryMenu();if(action==='load')closeLibrary();}));
   libraryOverlay.querySelector('.library-clear').addEventListener('click',()=>{internalActions.clear.click();renderLibraryMenu();});
   libraryOverlay.addEventListener('click',e=>{if(e.target===libraryOverlay)closeLibrary();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!libraryOverlay.hidden)closeLibrary();});
