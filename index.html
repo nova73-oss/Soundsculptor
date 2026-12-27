@@ -81,6 +81,14 @@
 #sliceLibraryOverlay .library-entry input[type=checkbox]{accent-color:#b99b61;width:16px;height:16px;flex:none}
 #sliceLibraryOverlay .library-pack-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
 #sliceLibraryOverlay .library-pack-actions button{width:100%;text-align:center}
+
+/* Library selector and two actions in one balanced row */
+#samplePlayer .slice-library{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;align-items:stretch!important;margin:7px 0 12px!important}
+#samplePlayer .slice-library-open{grid-column:1!important;width:100%!important;min-width:0!important;height:32px!important;margin:0!important;padding:0 4px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:clamp(9px,2.4vw,12px)!important}
+#samplePlayer .slice-library-actions{display:contents!important}
+#samplePlayer .slice-library-actions [data-action="capture"]{grid-column:2!important}
+#samplePlayer .slice-library-actions [data-action="saveas"]{grid-column:3!important}
+#samplePlayer .slice-library-actions button{width:100%!important;height:32px!important;min-width:0!important;margin:0!important}
 </style><style>
 .seqknobs{display:flex!important;justify-content:center!important;align-items:center!important;gap:clamp(10px,4vw,28px)!important}
 .seqknobs .power{width:clamp(56px,15vw,78px)!important;height:clamp(56px,15vw,78px)!important;font-size:32px!important;flex:none;order:2}
