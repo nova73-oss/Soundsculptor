@@ -107,6 +107,12 @@
 #captureConfirmOverlay{position:fixed;inset:0;z-index:100200;background:#0a0a0ac9;display:grid;place-items:center;padding:18px}
 #captureConfirmOverlay .capture-confirm-card{width:min(90vw,340px);background:linear-gradient(#292525,#171616);border:1px solid #783838;border-radius:6px;padding:25px 16px;text-align:center;box-shadow:0 15px 35px #000b;color:#e97878;font:700 16px system-ui;letter-spacing:.1em}
 #captureConfirmOverlay small{display:block;margin-top:12px;font:12px system-ui;letter-spacing:0;color:#d4aaaa}
+
+/* Waveform switches: matching edit-button typography, text-only active state. */
+#samplePlayer .sample-switch-row label{font:600 clamp(9px,2.4vw,11px) system-ui!important;gap:0!important;position:relative!important}
+#samplePlayer .sample-switch-row input[type=checkbox]{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;min-width:0!important;margin:0!important;pointer-events:none!important}
+#samplePlayer .sample-switch-row label:has(input[type=checkbox]:checked){color:#72f4a2!important}
+#samplePlayer .sample-switch-row label:focus-within{outline:1px solid #a88b53!important;outline-offset:1px!important}
 </style><style>
 .seqknobs{display:flex!important;justify-content:center!important;align-items:center!important;gap:clamp(10px,4vw,28px)!important}
 .seqknobs .power{width:clamp(56px,15vw,78px)!important;height:clamp(56px,15vw,78px)!important;font-size:32px!important;flex:none;order:2}
