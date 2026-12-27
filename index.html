@@ -798,7 +798,7 @@ let sliceEnvTimer=null,sliceEnvNext=0;
    sliceEnvNext+=length;
   }
  }
- let grainTimer=null,grainBus=null,grainSources=[],grainEpoch=0,grainCursor=0;
+ let grainTimer=null,grainBus=null,grainSources=[],grainEpoch=0,grainCursor=0,grainCursorB=0,grainRegionStart=0,grainRegionEnd=0;
 const grainSettings={size:120,density:18,spray:10,jitter:0};
 
 function stopSample(keepEnvelope=false){if(window.soundSampleGranularMode||grainTimer!==null)stopGranular();if(!keepEnvelope)window.dispatchEvent(new CustomEvent('soundsculptor-slice-stop'));stopSliceEnv();sample.activeSlice=null;if(!keepEnvelope)notifySlice(-1);if(sample.ringOsc){try{sample.ringOsc.stop()}catch(e){}sample.ringOsc.disconnect();sample.ringOsc=null}if(sample.ringGain){sample.ringGain.disconnect();sample.ringGain=null}if(sample.secondSource){try{sample.secondSource.stop();sample.secondSource.disconnect()}catch(e){}sample.secondSource=null}if(sample.source){try{sample.source.stop();sample.source.disconnect()}catch(e){}sample.source=null}if(sample.gain){sample.gain.disconnect();sample.gain=null}if(sample.env&&!keepEnvelope){sample.env.disconnect();sample.env=null}}
@@ -907,7 +907,7 @@ function playGranular(when,pitch=0,sliceIndex=null){
  begin=Math.max(0,Math.min(b.duration-.001,begin));end=Math.min(b.duration,Math.max(begin+.001,end));
  const bus=ctx.createGain();grainBus=bus;bus.gain.value=sample.mute?0:sample.level;
  const eq=makeSampleEqChain();if(eq){bus.connect(eq[0]);eq[eq.length-1].connect(getSampleCaptureBus());eq[eq.length-1].connect(window.soundFxEnabled&&window.soundFxEnabled()?window.soundFxMasterInput:ctx.destination);}else{bus.connect(getSampleCaptureBus());bus.connect(window.soundFxEnabled&&window.soundFxEnabled()?window.soundFxMasterInput:ctx.destination);}
- const epoch=++grainEpoch;grainCursor=begin;
+ const epoch=++grainEpoch;grainCursor=begin;grainCursorB=begin+(end-begin)*(sample.dualOffset||0);grainRegionStart=begin;grainRegionEnd=end;
  const tick=()=>{if(epoch!==grainEpoch||!grainBus||!ctx)return;
  const now=ctx.currentTime,rate=Math.max(.01,sample.speed)*Math.pow(2,(pitch+(window.soundPitchBend||0))/12),size=Math.max(.01,grainSettings.size/1000),period=1/Math.max(1,grainSettings.density);
  const start=Math.max(now,when||now),spread=(end-begin)*grainSettings.spray/100,random=(Math.random()*2-1)*spread;
@@ -917,7 +917,7 @@ function playGranular(when,pitch=0,sliceIndex=null){
  const jitter=(Math.random()*2-1)*period*grainSettings.jitter/100;const at=Math.max(now,start+jitter);
  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(1,at+duration*.5);gain.gain.linearRampToValueAtTime(0,at+duration);
  src.connect(gain);gain.connect(bus);src.start(at,offset,duration*rate);src.stop(at+duration+.005);grainSources.push(src);src.onended=()=>{grainSources=grainSources.filter(v=>v!==src);try{src.disconnect();gain.disconnect()}catch(_){}};
- grainCursor+=period*Math.max(0,sample.speed);if(grainCursor>=end){if(sample.loop)grainCursor=begin+(grainCursor-begin)%(end-begin);else{stopGranular();}}
+ grainCursorB+=period*Math.max(0,sample.speed*(sample.dualSpeed||1));if(grainCursorB>=end)grainCursorB=begin+(grainCursorB-begin)%(end-begin);grainCursor+=period*Math.max(0,sample.speed);if(grainCursor>=end){if(sample.loop)grainCursor=begin+(grainCursor-begin)%(end-begin);else{stopGranular();}}
  };
  tick();if(grainBus&&epoch===grainEpoch)grainTimer=setInterval(tick,1000/Math.max(1,grainSettings.density));
  sample.activeSlice=sliceIndex;drawSample();
@@ -1093,13 +1093,18 @@ function drawSample(){const canvas=$('sampleWave'),c=canvas.getContext('2d'),w=c
   // Envelope is a full-width reference overlay, independent of slices and trim.
   const amp=sample.amp,attack=Math.min(.85,amp.attack/5),decay=Math.min(.85-attack,amp.decay/5),release=Math.min(.8,amp.release/5);
   const yy=v=>h-7-v*(h-14),xx=v=>v*w;
-  c.save();c.strokeStyle='#e6bb7a';c.lineWidth=2.8;c.beginPath();c.moveTo(xx(0),yy(0));c.lineTo(xx(attack),yy(1));c.lineTo(xx(attack+decay),yy(amp.sustain));c.lineTo(xx(1-release),yy(amp.sustain));c.lineTo(xx(1),yy(0));c.stroke();c.restore();if(transientMarkers){c.save();c.strokeStyle='rgba(235,151,77,.58)';c.lineWidth=1;for(const t of transientMarkers.slice(1,-1)){const x=px(t);if(x>=0&&x<=w){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}}c.restore()}if(sample.slices){c.save();c.strokeStyle='rgba(175,183,181,.75)';c.lineWidth=1;for(let j=1;j<sample.slices;j++){const x=px(sliceEdges()[j]);c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}c.restore()}if(sample.dual){
+  c.save();c.strokeStyle='#e6bb7a';c.lineWidth=2.8;c.beginPath();c.moveTo(xx(0),yy(0));c.lineTo(xx(attack),yy(1));c.lineTo(xx(attack+decay),yy(amp.sustain));c.lineTo(xx(1-release),yy(amp.sustain));c.lineTo(xx(1),yy(0));c.stroke();c.restore();if(transientMarkers){c.save();c.strokeStyle='rgba(235,151,77,.58)';c.lineWidth=1;for(const t of transientMarkers.slice(1,-1)){const x=px(t);if(x>=0&&x<=w){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}}c.restore()}if(sample.slices){c.save();c.strokeStyle='rgba(175,183,181,.75)';c.lineWidth=1;for(let j=1;j<sample.slices;j++){const x=px(sliceEdges()[j]);c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}c.restore()}if(sample.dual&&!window.soundSampleGranularMode){
     // Red marker shows Voice B's offset within the currently selected region.
     const lo=sample.activeSlice!=null?(sample.activeBegin??sample.start):sample.start;
     const hi=sample.activeSlice!=null?(sample.activeEnd??sample.end):sample.end;
     const offsetTime=lo+Math.max(0,hi-lo)*sample.dualOffset;
     const ox=px(offsetTime);
     if(ox>=0&&ox<=w){c.save();c.strokeStyle='#ff4949';c.lineWidth=2;c.shadowColor='#e52626';c.shadowBlur=4;c.beginPath();c.moveTo(ox,0);c.lineTo(ox,h);c.stroke();c.restore()}
+   }
+   if(window.soundSampleGranularMode&&grainTimer!==null&&grainRegionEnd>grainRegionStart){
+     c.save();c.lineWidth=2;c.shadowBlur=5;
+     const marker=(at,color)=>{const x=px(at);if(x>=0&&x<=w){c.strokeStyle=color;c.shadowColor=color;c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}};
+     marker(grainCursor,'#45aaff');if(sample.dual)marker(grainCursorB,'#ff6262');c.restore();
    }
    if(sample.source&&ctx){const lo=sample.activeBegin??sample.start,hi=sample.activeEnd??sample.end,span=Math.max(.001,hi-lo),elapsed=Math.max(0,ctx.currentTime-sample.started)*sample.rate,at=sample.reverse?hi-(sample.source.loop?elapsed%span:Math.min(elapsed,span)):lo+(sample.source.loop?elapsed%span:Math.min(elapsed,span));c.strokeStyle='#68ff8c';c.lineWidth=2;c.beginPath();c.moveTo(px(at),0);c.lineTo(px(at),h);c.stroke()}for(const [t,color] of [[sample.start,'#88e2a0'],[sample.end,'#f1bd70']]){c.strokeStyle=color;c.lineWidth=3;c.beginPath();c.moveTo(px(t),0);c.lineTo(px(t),h);c.stroke()}c.lineWidth=1}
 // Refresh a running trimmed loop after a START/END/POSITION change.
