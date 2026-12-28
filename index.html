@@ -1321,8 +1321,16 @@ sampleDial('sampleZoom',0,v=>{sample.zoom=Math.pow(16,v);$('sampleZoomValue').te
   for(let i=0,p=44;i<n;i++)for(let c=0;c<channels;c++,p+=2)dv.setInt16(p,Math.round(Math.max(-1,Math.min(1,arrays[c][i]))*32767),true);
   return new File([ab],'Soundsculptor-Rendered-Sample.wav',{type:'audio/wav'});
  }
- $('sampleRenderReplace').addEventListener('click',async()=>{try{
-  status('Rendering processed sample...');const result=await renderProcessedSample();stopSample();sample.buffer=result;transientMarkers=null;positionSnapEdges=null;sample.reverseBuffer=null;sample.start=0;sample.end=result.duration;sample.zoom=1;sample.speed=1;sample.reverse=false;sample.slices=0;freeSlices=false;autoSlice=false;window.resetAutoResolution?.();sliceCache=null;sample.route='DIRECT';sample.amp={attack:.001,decay:.001,sustain:1,release:.001};
+    function samplePeak(buffer){let peak=0;for(let ch=0;ch<buffer.numberOfChannels;ch++){const data=buffer.getChannelData(ch);for(let i=0;i<data.length;i++){const v=Math.abs(data[i]);if(v>peak)peak=v;}}return peak;}
+$('sampleRenderReplace').addEventListener('click',async()=>{try{
+  status('Rendering processed sample...');const originalPeak=samplePeak(sample.buffer);const result=await renderProcessedSample();
+    // REPLACE only: restore a lower rendered peak to the source peak, never boost above unity.
+    const renderedPeak=samplePeak(result);
+    if(originalPeak>0&&renderedPeak>0&&renderedPeak<originalPeak){
+      const gain=Math.min(originalPeak/renderedPeak,1/renderedPeak);
+      for(let ch=0;ch<result.numberOfChannels;ch++){const data=result.getChannelData(ch);for(let i=0;i<data.length;i++)data[i]*=gain;}
+    }
+    stopSample();sample.buffer=result;transientMarkers=null;positionSnapEdges=null;sample.reverseBuffer=null;sample.start=0;sample.end=result.duration;sample.zoom=1;sample.speed=1;sample.reverse=false;sample.slices=0;freeSlices=false;autoSlice=false;window.resetAutoResolution?.();sliceCache=null;sample.route='DIRECT';sample.amp={attack:.001,decay:.001,sustain:1,release:.001};
   $('sampleReverse').checked=false;$('sampleRoute').value='DIRECT';$('sampleRing').checked=false;$('dualSample').checked=false;sample.dual=false;setDualOffset(0);setDualMix(.5);window.resetSliceMode?.();dialVisual('sampleSpeed',.5);$('sampleSpeedValue').textContent='1.00x';dialVisual('sampleZoom',0);$('sampleZoomValue').textContent='1.0×';
   updateTrim('start',0);updateTrim('end',1);$('sampleName').textContent='Rendered sample';status('Processed sample replaced ('+result.duration.toFixed(2)+' s)');
  }catch(e){alert('Render failed: '+e.message);status('Render failed')}});
