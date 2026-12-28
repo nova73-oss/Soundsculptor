@@ -878,6 +878,7 @@ let sliceEnvTimer=null,sliceEnvNext=0;
  }
  let grainTimer=null,grainBus=null,grainSources=[],grainEpoch=0,grainCursor=0,grainReleaseTimer=null,grainEnvelope=null,grainGateLoop=false,grainCaptureTap=null;
  let grainPositionFraction=0;
+  let fixedWaveCenter=null;
 const grainSettings={size:120,density:18,spray:10,jitter:0};
   let grainTakeActive=false,grainTakeProcessor=null,grainTakeSilence=null,grainTakeChunks=[],grainTakeFrames=0,grainTakeCount=0,grainTakeSaving=false;
   const grainPad=$('grainCapturePad'),grainRec=$('grainCaptureRec');
@@ -1244,7 +1245,7 @@ let lastWavePlayhead=null;
     if(lastWavePlayhead!==null)return Math.max(0,Math.min(sample.buffer.duration,lastWavePlayhead));
     const edges=regionEdges();return edges&&edges.length>1?edges[Math.min(selectedSlice,edges.length-2)]:sample.start;
   }
-  function waveViewStart(){if(!sample.buffer)return 0;const d=sample.buffer.duration,span=d/Math.max(1,sample.zoom),center=wavePlayhead();return Math.max(0,Math.min(d-span,center-span/2));}
+  function waveViewStart(){if(!sample.buffer)return 0;const d=sample.buffer.duration,span=d/Math.max(1,sample.zoom),center=fixedWaveCenter===null?sample.start:fixedWaveCenter;return Math.max(0,Math.min(d-span,center-span/2));}
   function drawSample(){const canvas=$('sampleWave'),c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.fillStyle='#07100b';c.fillRect(0,0,w,h);if(!sample.buffer)return;const a=sample.buffer.getChannelData(0),zoom=sample.zoom||1,spanFrames=a.length/zoom,viewBegin=Math.max(0,Math.min(a.length-spanFrames,waveViewStart()/sample.buffer.duration*a.length)),stride=Math.max(1,Math.floor(spanFrames/w));
     let displayGain=1;
     if($('sampleScale')?.checked){
@@ -1303,7 +1304,7 @@ let trimSnapEdges=null;
     else trimSnapEdges=null;
     autoSlice=false;sliceCache=null;if(which==='start')sample.start=Math.min(sample.end-margin,Math.max(0,value*d));else sample.end=Math.max(sample.start+margin,Math.min(d,value*d));dialVisual('sampleStart',sample.start/d);dialVisual('sampleEnd',sample.end/d);$('sampleStartTime').textContent=sample.start.toFixed(2)+' s';$('sampleEndTime').textContent=sample.end.toFixed(2)+' s';drawSample();positionSnapEdges=null;positionReadout();refreshLiveTrim()}
 
-$('sampleImport').onclick=()=>$('sampleFile').click();$('sampleFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio unavailable');const decoder=ctx||new Audio();let b;try{b=await decoder.decodeAudioData(await f.arrayBuffer())}finally{if(decoder!==ctx)await decoder.close()}if(!b.duration)throw Error('Empty audio');sample.buffer=b;trimSnapEdges=null;setFrozenEdges=null;lastWavePlayhead=null;stopSample();window.refreshAutoResolution?.();autoSlice=autoResolution>0;sliceCache=null;sample.reverseBuffer=null;sample.start=0;sample.end=b.duration;$('sampleName').textContent=f.name;updateTrim('start',0);status('Sample loaded: '+f.name)}catch(err){alert('Could not import WAV: '+err.message)}e.target.value=''};
+$('sampleImport').onclick=()=>$('sampleFile').click();$('sampleFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio unavailable');const decoder=ctx||new Audio();let b;try{b=await decoder.decodeAudioData(await f.arrayBuffer())}finally{if(decoder!==ctx)await decoder.close()}if(!b.duration)throw Error('Empty audio');sample.buffer=b;fixedWaveCenter=null;trimSnapEdges=null;setFrozenEdges=null;lastWavePlayhead=null;stopSample();window.refreshAutoResolution?.();autoSlice=autoResolution>0;sliceCache=null;sample.reverseBuffer=null;sample.start=0;sample.end=b.duration;$('sampleName').textContent=f.name;updateTrim('start',0);status('Sample loaded: '+f.name)}catch(err){alert('Could not import WAV: '+err.message)}e.target.value=''};
 function dialVisual(id,v){const el=$(id);el.value=Math.round(v*1000);el.querySelector('i').style.transform='rotate('+(-135+270*v)+'deg)';el.setAttribute('aria-valuenow',el.value)}
 function sampleDial(id,initial,change){const el=$(id);let v=initial;function set(x){v=Math.max(0,Math.min(1,x));dialVisual(id,v);change(v)}set(v);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);const y=e.clientY,start=v;const move=ev=>set(start+(y-ev.clientY)/160);const up=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up)};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)});el.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();set(v+.01)}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();set(v-.01)}});el.addEventListener('dblclick',()=>set(initial))}
 sampleDial('sampleStart',0,v=>updateTrim('start',v));sampleDial('sampleEnd',1,v=>updateTrim('end',v));sampleDial('sampleSpeed',.5,v=>{const previousSpeed=sample.speed||1;sample.speed=.25*Math.pow(16,v);$('sampleSpeedValue').textContent=sample.speed.toFixed(2)+'x';if(sample.source&&ctx){sample.rate=(sample.rate||previousSpeed)*(sample.speed/previousSpeed);const bend=Math.pow(2,(window.soundPitchBend||0)/12);sample.source.playbackRate.setTargetAtTime(sample.rate*bend,ctx.currentTime,.015);if(sample.secondSource)sample.secondSource.playbackRate.setTargetAtTime(sample.rate*bend*(sample.dualSpeed||1),ctx.currentTime,.015)}});
@@ -1352,7 +1353,7 @@ function positionSet(v){
  $('sampleSnap').addEventListener('change',()=>{trimSnapEdges=null;if(sample.dual&&sample.buffer)setDualOffset(sample.dualOffset);drawSample();});
  dialVisual('samplePosition',0);
 })();
-sampleDial('sampleZoom',0,v=>{sample.zoom=Math.pow(16,v);$('sampleZoomValue').textContent=sample.zoom.toFixed(1)+'×';drawSample()});
+sampleDial('sampleZoom',0,v=>{fixedWaveCenter=sample.buffer?wavePlayhead():null;sample.zoom=Math.pow(16,v);$('sampleZoomValue').textContent=sample.zoom.toFixed(1)+'×';drawSample()});
   function renderTrimBuffer(){
   if(!sample.buffer)throw Error('Import a WAV sample first');
   const source=sample.buffer,sr=source.sampleRate;
