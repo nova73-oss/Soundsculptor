@@ -1006,7 +1006,7 @@ const dualMixNode=ctx.createGain(),voiceA=ctx.createGain();
 voiceA.gain.value=sample.dual?Math.cos(sample.dualMix*Math.PI/2):1;
 src.connect(voiceA);const eqA=makeSampleEqChain();if(eqA){voiceA.connect(eqA[0]);eqA[eqA.length-1].connect(dualMixNode);}else voiceA.connect(dualMixNode);sample.lfoVoiceA=voiceA;
 let second=null;
-if(sample.dual){second=ctx.createBufferSource();second.buffer=src.buffer;second.loop=src.loop;second.loopStart=0;second.loopEnd=src.buffer.duration;second.playbackRate.value=src.playbackRate.value*sample.dualSpeed;
+if(sample.dual){second=ctx.createBufferSource();second.buffer=raw;second.loop=src.loop;second.loopStart=0;second.loopEnd=raw.duration;second.playbackRate.value=src.playbackRate.value*sample.dualSpeed;
 const voiceB=ctx.createGain();voiceB.gain.value=Math.sin(sample.dualMix*Math.PI/2);second.connect(voiceB);const eqB=makeSampleEqChain();if(eqB){voiceB.connect(eqB[0]);eqB[eqB.length-1].connect(dualMixNode);}else voiceB.connect(dualMixNode);sample.lfoVoiceB=voiceB;}
 let signal=dualMixNode;
 if($('sampleRing').checked){const carrier=ctx.createOscillator(),ring=ctx.createGain();carrier.type='sine';carrier.frequency.value=(window.soundOscAFrequency?window.soundOscAFrequency():110);ring.gain.value=0;carrier.connect(ring.gain);signal.connect(ring);signal=ring;carrier.start(when);sample.ringOsc=carrier;sample.ringGain=ring}
@@ -1014,7 +1014,7 @@ const env=sample.env||ctx.createGain();if(!sample.env){env.gain.value=0;sample.e
 if(sample.route==='DIRECT'||sample.route==='BOTH')performanceVoice.connect(window.soundFxEnabled&&window.soundFxEnabled()?window.soundFxMasterInput:ctx.destination);
 if(sample.route==='OSC'&&taps.osc)performanceVoice.connect(taps.osc);
 if((sample.route==='SHAPER'||sample.route==='BOTH')&&taps.shaper)performanceVoice.connect(taps.shaper);
-if(sliceIndex!==null){window.dispatchEvent(new CustomEvent('soundsculptor-slice-start',{detail:{start:when,duration:src.buffer.duration/Math.max(.001,src.playbackRate.value),index:sliceIndex}}));}else{window.dispatchEvent(new CustomEvent('soundsculptor-slice-stop'));}sample.started=when;sample.rate=src.playbackRate.value/Math.pow(2,(window.soundPitchBend||0)/12);sample.activeSlice=sliceIndex;sample.activeBegin=sample.reverse?d-end:begin;sample.activeEnd=sample.reverse?d-begin:end;src.start(when,0);if(second){const offset=sample.dualOffset*src.buffer.duration;second.start(when,Math.min(src.buffer.duration-.00001,offset));sample.secondSource=second;}if(!src.loop){const finish=when+(end-begin)/src.playbackRate.value;env.gain.setTargetAtTime(.00001,Math.max(when,finish-sample.amp.release),Math.max(.001,sample.amp.release/5));src.stop(finish+.02);if(second)second.stop(finish+.02)}sample.source=src;sample.gain=g;drawSample();
+if(sliceIndex!==null){window.dispatchEvent(new CustomEvent('soundsculptor-slice-start',{detail:{start:when,duration:src.buffer.duration/Math.max(.001,src.playbackRate.value),index:sliceIndex}}));}else{window.dispatchEvent(new CustomEvent('soundsculptor-slice-stop'));}sample.started=when;sample.rate=src.playbackRate.value/Math.pow(2,(window.soundPitchBend||0)/12);sample.activeSlice=sliceIndex;sample.activeBegin=sample.reverse?d-end:begin;sample.activeEnd=sample.reverse?d-begin:end;src.start(when,0);if(second){const offset=sample.dualOffset*d;second.start(when,Math.min(d-.00001,offset));sample.secondSource=second;}if(!src.loop){const finish=when+(end-begin)/src.playbackRate.value;env.gain.setTargetAtTime(.00001,Math.max(when,finish-sample.amp.release),Math.max(.001,sample.amp.release/5));src.stop(finish+.02);if(second)second.stop(finish+.02)}sample.source=src;sample.gain=g;drawSample();
   if(sliceIndex!==null)notifySlice(selectedSlice);
   src.addEventListener('ended',()=>{if(sample.source===src){lastWavePlayhead=sample.reverse?(sample.activeBegin??sample.start):(sample.activeEnd??sample.end);sample.activeSlice=null;sample.source=null;notifySlice(-1);drawSample()}});
 
@@ -1179,7 +1179,7 @@ let lastWavePlayhead=null;
     // Red marker shows Voice B's offset within the currently selected region.
     const lo=sample.activeSlice!=null?(sample.activeBegin??sample.start):sample.start;
     const hi=sample.activeSlice!=null?(sample.activeEnd??sample.end):sample.end;
-    const offsetTime=lo+Math.max(0,hi-lo)*sample.dualOffset;
+    const offsetTime=sample.dualOffset*sample.buffer.duration;
     const ox=px(offsetTime);
     if(ox>=0&&ox<=w){c.save();c.strokeStyle='#ff4949';c.lineWidth=2;c.shadowColor='#e52626';c.shadowBlur=4;c.beginPath();c.moveTo(ox,0);c.lineTo(ox,h);c.stroke();c.restore()}
    }
