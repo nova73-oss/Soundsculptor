@@ -2176,6 +2176,7 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
    routing.insertAdjacentElement('afterend',title);
    title.insertAdjacentElement('afterend',imports);
    imports.append(mode,shift);
+   edit.insertAdjacentElement('beforebegin',imports);
  }
  shift.addEventListener('click',()=>{const active=shift.getAttribute('aria-pressed')!=='true';shift.setAttribute('aria-pressed',String(active));window.soundsculptorShift=active;window.dispatchEvent(new CustomEvent('soundsculptor-shift-change',{detail:{active}}));});
  window.soundsculptorShift=false;
@@ -2186,4 +2187,8 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
 #samplePlayer .sample-track .sample-buttons #sampleShiftToggle[aria-pressed="true"]{color:#b9a1d0!important;border-color:#756487!important;background:linear-gradient(#302b37,#1b1922)!important;box-shadow:inset 0 1px 6px #0d0b12,0 0 4px #765c8a55!important}
 #samplePlayer .sample-track .sample-title{margin:3px 0 3px!important}
 #samplePlayer .sample-track .wave-edit-tools{margin-top:7px!important}
+</style><style id="sampler-four-row-align-final">
+#samplePlayer .sample-track .sample-buttons{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;margin:0 0 2px!important;padding:0!important}
+#samplePlayer .sample-track .sample-buttons>button{font-family:system-ui,-apple-system,sans-serif!important;font-size:clamp(9px,2.2vw,11px)!important;font-weight:600!important;letter-spacing:.02em!important;line-height:1!important;text-transform:none!important}
+#samplePlayer .sample-track .wave-edit-tools{margin-top:3px!important;padding-top:5px!important}
 </style></body></html>
