@@ -769,7 +769,7 @@ const slicePitches=Array(256).fill(0);let selectedSlice=0,sliceSyncMode=0,sliceB
   $('sliceSyncValue').textContent=['FREE','1/8','1/4','SEMIBREVE','BREVE'][sliceSyncMode];
   drawSample();
  }
-    for(const [id,delta] of [['slicePrev',-1],['sliceNext',1]]){const button=$(id);button.addEventListener('click',()=>{if(!sample.buffer){status('Import a WAV first');return;}const edges=regionEdges();const count=edges&&edges.length>1?edges.length-1:1;selectedSlice=Math.max(0,Math.min(count-1,selectedSlice+delta));if(!sample.source&&!grainBus)lastWavePlayhead=edges&&edges.length>1?edges[selectedSlice]:sample.start;updateSliceDials();status('Slice '+(selectedSlice+1)+' / '+count);});}
+    for(const [id,delta] of [['slicePrev',-1],['sliceNext',1]]){const button=$(id);button.addEventListener('click',()=>{if(!sample.buffer){status('Import a WAV first');return;}const edges=regionEdges();const count=edges&&edges.length>1?edges.length-1:1;selectedSlice=Math.max(0,Math.min(count-1,selectedSlice+delta));if(window.soundSampleGranularMode&&grainBus&&edges&&edges.length>1&&ctx)playGranular(ctx.currentTime+.008,0,selectedSlice);if(!sample.source&&!grainBus)lastWavePlayhead=edges&&edges.length>1?edges[selectedSlice]:sample.start;updateSliceDials();status('Slice '+(selectedSlice+1)+' / '+count);});}
 function notifySlice(index){window.dispatchEvent(new CustomEvent('soundsculptor-slice-active',{detail:{index}}))}
  window.soundSliceEditor={
   available:()=>!!sample.buffer&&(sample.slices>0||freeSlices),
@@ -972,7 +972,8 @@ function playGranular(when,pitch=0,sliceIndex=null,gateMode=null){
  if(!sample.buffer||!ctx)return;
  stopSample(true);
  const b=sample.buffer;let begin=sample.start,end=sample.end;
- if(sliceIndex!==null&&(sample.slices||freeSlices)){const edges=regionEdges()||[begin,end],i=((sliceIndex%(edges.length-1))+(edges.length-1))%(edges.length-1);begin=edges[i];end=edges[i+1];}
+ if(sliceIndex===null&&(sample.slices||freeSlices))sliceIndex=selectedSlice;
+   if(sliceIndex!==null&&(sample.slices||freeSlices)){const edges=regionEdges()||[begin,end],i=((sliceIndex%(edges.length-1))+(edges.length-1))%(edges.length-1);begin=edges[i];end=edges[i+1];}
  begin=Math.max(0,Math.min(b.duration-.001,begin));end=Math.min(b.duration,Math.max(begin+.001,end));
  const bus=ctx.createGain();grainBus=bus;bus.gain.value=sample.mute?0:sample.level;
  const envelope=ctx.createGain();grainEnvelope=envelope;bus.connect(envelope);
@@ -1321,16 +1322,8 @@ sampleDial('sampleZoom',0,v=>{sample.zoom=Math.pow(16,v);$('sampleZoomValue').te
   for(let i=0,p=44;i<n;i++)for(let c=0;c<channels;c++,p+=2)dv.setInt16(p,Math.round(Math.max(-1,Math.min(1,arrays[c][i]))*32767),true);
   return new File([ab],'Soundsculptor-Rendered-Sample.wav',{type:'audio/wav'});
  }
-    function samplePeak(buffer){let peak=0;for(let ch=0;ch<buffer.numberOfChannels;ch++){const data=buffer.getChannelData(ch);for(let i=0;i<data.length;i++){const v=Math.abs(data[i]);if(v>peak)peak=v;}}return peak;}
-$('sampleRenderReplace').addEventListener('click',async()=>{try{
-  status('Rendering processed sample...');const originalPeak=samplePeak(sample.buffer);const result=await renderProcessedSample();
-    // REPLACE only: restore a lower rendered peak to the source peak, never boost above unity.
-    const renderedPeak=samplePeak(result);
-    if(originalPeak>0&&renderedPeak>0&&renderedPeak<originalPeak){
-      const gain=Math.min(originalPeak/renderedPeak,1/renderedPeak);
-      for(let ch=0;ch<result.numberOfChannels;ch++){const data=result.getChannelData(ch);for(let i=0;i<data.length;i++)data[i]*=gain;}
-    }
-    stopSample();sample.buffer=result;transientMarkers=null;positionSnapEdges=null;sample.reverseBuffer=null;sample.start=0;sample.end=result.duration;sample.zoom=1;sample.speed=1;sample.reverse=false;sample.slices=0;freeSlices=false;autoSlice=false;window.resetAutoResolution?.();sliceCache=null;sample.route='DIRECT';sample.amp={attack:.001,decay:.001,sustain:1,release:.001};
+ $('sampleRenderReplace').addEventListener('click',async()=>{try{
+  status('Rendering processed sample...');const result=await renderProcessedSample();stopSample();sample.buffer=result;transientMarkers=null;positionSnapEdges=null;sample.reverseBuffer=null;sample.start=0;sample.end=result.duration;sample.zoom=1;sample.speed=1;sample.reverse=false;sample.slices=0;freeSlices=false;autoSlice=false;window.resetAutoResolution?.();sliceCache=null;sample.route='DIRECT';sample.amp={attack:.001,decay:.001,sustain:1,release:.001};
   $('sampleReverse').checked=false;$('sampleRoute').value='DIRECT';$('sampleRing').checked=false;$('dualSample').checked=false;sample.dual=false;setDualOffset(0);setDualMix(.5);window.resetSliceMode?.();dialVisual('sampleSpeed',.5);$('sampleSpeedValue').textContent='1.00x';dialVisual('sampleZoom',0);$('sampleZoomValue').textContent='1.0×';
   updateTrim('start',0);updateTrim('end',1);$('sampleName').textContent='Rendered sample';status('Processed sample replaced ('+result.duration.toFixed(2)+' s)');
  }catch(e){alert('Render failed: '+e.message);status('Render failed')}});
