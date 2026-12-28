@@ -1552,8 +1552,14 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
   function selectedFrames(){
    if(!sample.buffer)return null;
    const sr=sample.buffer.sampleRate;
-   const a=Math.max(0,Math.min(sample.buffer.length,Math.round(sample.start*sr)));
-   const b=Math.max(a,Math.min(sample.buffer.length,Math.round(sample.end*sr)));
+   // Edit the visibly selected slice, not the global START/END trim window.
+   const edges=regionEdges();
+   const useSlice=edges && edges.length>1 && Number.isInteger(selectedSlice);
+   const index=useSlice?Math.max(0,Math.min(edges.length-2,selectedSlice)):0;
+   const start=useSlice?edges[index]:sample.start;
+   const end=useSlice?edges[index+1]:sample.end;
+   const a=Math.max(0,Math.min(sample.buffer.length,Math.round(start*sr)));
+   const b=Math.max(a,Math.min(sample.buffer.length,Math.round(end*sr)));
    return {a,b};
   }
   function waveMessage(text){status(text);$('status').textContent=text;}
