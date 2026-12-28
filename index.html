@@ -620,6 +620,10 @@
 #sampleTenBandEq .eq-live-line{position:absolute;left:50%;top:50%;width:11px;height:2px;transform:translate(-50%,-50%);border-radius:2px;background:#ff9b30;box-shadow:0 0 5px #ff8c24;pointer-events:none;z-index:3;display:none}
 #sampleTenBandEq .eq-live-line.active{display:block}
 </style><style id="xfade-module-style">
+#xfadeControls .xcurve-modes{display:flex;justify-content:center;gap:8px;margin:0 0 10px}
+#samplePlayer #xfadeControls .xcurve-modes button{flex:1;max-width:145px;height:26px;padding:0 5px;background:linear-gradient(#292b2b,#101514);border:1px solid #45433c;color:#c4a573;border-radius:3px;font:600 10px system-ui}
+#samplePlayer #xfadeControls .xcurve-modes button[hidden]{display:none}
+
 #samplePlayer .sample-switch-row{grid-template-columns:repeat(7,minmax(0,1fr))!important}
 #samplePlayer #xfadeToggle{width:100%;height:25px;padding:0 1px!important;border:1px solid #4f514e!important;border-radius:3px!important;background:linear-gradient(145deg,#464442,#222424)!important;box-shadow:inset 0 3px 9px #121212!important;color:#c7bca8!important;font:600 clamp(8px,2.2vw,11px) system-ui!important}
 #samplePlayer #xfadeToggle[aria-pressed="true"]{color:#72f4a2!important}
@@ -780,26 +784,28 @@ const $=id=>document.getElementById(id), tracks=Array.from({length:4},()=>({buff
 const sample={buffer:null,level:.5,mute:false,dual:false,dualOffset:0,dualMix:.5,dualSpeed:1,secondSource:null,start:0,end:0,loop:false,source:null,gain:null,speed:1,reverse:false,reverseBuffer:null,route:"DIRECT",retrigger:"FREE",started:0,rate:1,ringOsc:null,ringGain:null,amp:{attack:.005,decay:.1,sustain:1,release:.02},env:null,fadeBuffer:null,slices:0,zoom:1};
 let sampleCaptureBus=null,sampleCaptureContext=null,captureInput=null,padRecordingStarting=false;let ctx=null,output=null,processor=null,silent=null,recording=-1,playing=false,looping=true,origin=0,loopSeconds=0,recordedFrames=0,chunksL=[],chunksR=[],scheduled=[],timer=null;
   // X-FADE operates on the A timeline; B retains its absolute offset.
-  const xfade={enabled:false,start:.25,end:.75,curve:1,bias:.5};
+  const xfade={enabled:false,start:.25,end:.75,curve:1,curve2:2,double:false,editCurve:1,bias:.5};
   let xfadeTimer=null,xfadeA=null,xfadeB=null;
   const clamp01=v=>Math.max(0,Math.min(1,v));
   const fadeCurveNames=['LINEAR','EQUAL PWR','SMOOTH S','FAST IN','SLOW IN','SHARP','SOFT STEP','LOG','EXP','COSINE'];
+  function curvePair(p,type){let q=p;switch(type){
+   case 1:return [Math.cos(p*Math.PI/2),Math.sin(p*Math.PI/2)];
+   case 2:q=p*p*(3-2*p);break;
+   case 3:q=Math.sqrt(p);break;
+   case 4:q=p*p;break;
+   case 5:q=p<.5?0:1;break;
+   case 6:q=p<.35?0:p>.65?1:(p-.35)/.3;break;
+   case 7:q=Math.log1p(9*p)/Math.log(10);break;
+   case 8:q=(Math.exp(3*p)-1)/(Math.exp(3)-1);break;
+   case 9:q=(1-Math.cos(Math.PI*p))/2;break;
+  }return [1-q,q];}
   function fadeWeights(progress){
-   const start=xfade.start,end=Math.max(start+.001,xfade.end);
-   let p=clamp01((progress-start)/(end-start));
+   let p=clamp01((progress-xfade.start)/Math.max(.001,xfade.end-xfade.start));
    p=Math.pow(p,Math.pow(4,(xfade.bias-.5)*2));
-   let q=p;switch(xfade.curve){
-    case 1:return [Math.cos(p*Math.PI/2),Math.sin(p*Math.PI/2)];
-    case 2:q=p*p*(3-2*p);break;
-    case 3:q=Math.sqrt(p);break;
-    case 4:q=p*p;break;
-    case 5:q=p<.5?0:1;break;
-    case 6:q=p<.35?0:p>.65?1:(p-.35)/.3;break;
-    case 7:q=Math.log1p(9*p)/Math.log(10);break;
-    case 8:q=(Math.exp(3*p)-1)/(Math.exp(3)-1);break;
-    case 9:q=(1-Math.cos(Math.PI*p))/2;break;
-   }
-   return [1-q,q];
+   if(!xfade.double)return curvePair(p,xfade.curve);
+   if(p<=.5)return curvePair(p*2,xfade.curve);
+   const second=curvePair((p-.5)*2,xfade.curve2);
+   return [second[1],second[0]]; // A -> B -> A
   }
   function applyXfade(time,now,voiceA,voiceB,regionStart,regionEnd,rate,loop){
    if(!voiceA||!voiceB||!ctx)return;
@@ -810,20 +816,24 @@ let sampleCaptureBus=null,sampleCaptureContext=null,captureInput=null,padRecordi
   }
   function xfadePhase(){const span=Math.max(.001,(sample.activeEnd??sample.end)-(sample.activeBegin??sample.start));const p=Math.max(0,(ctx.currentTime-sample.started)*Math.max(.001,sample.rate)/span);return sample.source?.loop?p%1:Math.min(1,p); }
   function stopXfadeTimer(){if(xfadeTimer!==null){clearInterval(xfadeTimer);xfadeTimer=null;}xfadeA=null;xfadeB=null;}
-  const xfadeButton=document.createElement('button');xfadeButton.type='button';xfadeButton.id='xfadeToggle';xfadeButton.textContent='X-FADE';xfadeButton.setAttribute('aria-pressed','false');
+  const xfadeButton=document.createElement('button');xfadeButton.type='button';xfadeButton.id='xfadeToggle';xfadeButton.textContent='X-CURVE';xfadeButton.setAttribute('aria-pressed','false');
   const xfadeRow=$('samplePlayer').querySelector('.sample-switch-row');xfadeRow.append(xfadeButton);
   const xfadePanel=document.createElement('div');xfadePanel.id='xfadeControls';xfadePanel.hidden=true;
-  xfadePanel.innerHTML='<div class="granular-title">A / B CROSSFADE</div><div class="granular-grid"></div>';
+  xfadePanel.innerHTML='<div class="granular-title">A / B X-CURVE</div><div class="xcurve-modes"><button type="button" id="xcurveMode">SINGLE</button><button type="button" id="xcurveSelect">CURVE 1</button></div><div class="granular-grid"></div>';
   xfadeRow.insertAdjacentElement('afterend',xfadePanel);
   for(const [key,label,initial,format] of [['start','START',25,v=>v+'%'],['end','END',75,v=>v+'%'],['curve','CURVE',11,v=>fadeCurveNames[Math.min(9,Math.round(v*9/100))]],['bias','BIAS',50,v=>(v-50>0?'+':'')+(v-50)+'%']]){
    const cell=document.createElement('label');cell.textContent=label;
    const output=document.createElement('output'),dial=document.createElement('button'),marker=document.createElement('span'),input=document.createElement('input');
    dial.type='button';dial.className='grain-rotary';dial.setAttribute('role','slider');dial.setAttribute('aria-label','Crossfade '+label);dial.setAttribute('aria-valuemin','0');dial.setAttribute('aria-valuemax','100');marker.className='grain-marker';dial.append(marker);input.type='range';input.min='0';input.max='100';input.value=String(initial);input.hidden=true;cell.append(output,dial,input);xfadePanel.querySelector('.granular-grid').append(cell);
-   function set(v){v=Math.round(Math.max(0,Math.min(100,v)));if(key==='start')xfade.start=Math.min(v/100,xfade.end-.01);else if(key==='end')xfade.end=Math.max(v/100,xfade.start+.01);else if(key==='curve')xfade.curve=Math.min(9,Math.round(v*9/100));else xfade.bias=v/100;
-    const actual=key==='start'?Math.round(xfade.start*100):key==='end'?Math.round(xfade.end*100):key==='curve'?Math.round(xfade.curve*100/9):v;
+   function set(v){v=Math.round(Math.max(0,Math.min(100,v)));if(key==='start')xfade.start=Math.min(v/100,xfade.end-.01);else if(key==='end')xfade.end=Math.max(v/100,xfade.start+.01);else if(key==='curve'){if(xfade.editCurve===1)xfade.curve=Math.min(9,Math.round(v*9/100));else xfade.curve2=Math.min(9,Math.round(v*9/100));}else xfade.bias=v/100;
+    const actual=key==='start'?Math.round(xfade.start*100):key==='end'?Math.round(xfade.end*100):key==='curve'?Math.round((xfade.editCurve===1?xfade.curve:xfade.curve2)*100/9):v;
     input.value=actual;output.textContent=format(actual);dial.style.setProperty('--angle',(-135+270*actual/100)+'deg');dial.setAttribute('aria-valuenow',String(actual));if(sample.buffer)drawSample();}
-   let y=0,old=initial;dial.addEventListener('pointerdown',e=>{e.preventDefault();y=e.clientY;old=+input.value;dial.setPointerCapture(e.pointerId)});dial.addEventListener('pointermove',e=>{if(dial.hasPointerCapture(e.pointerId))set(old+(y-e.clientY)*100/180)});dial.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){e.preventDefault();set(+input.value+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1))}});dial.addEventListener('dblclick',()=>set(initial));set(initial);
+   if(key==='curve')xfadePanel.curveSet=set;let y=0,old=initial;dial.addEventListener('pointerdown',e=>{e.preventDefault();y=e.clientY;old=+input.value;dial.setPointerCapture(e.pointerId)});dial.addEventListener('pointermove',e=>{if(dial.hasPointerCapture(e.pointerId))set(old+(y-e.clientY)*100/180)});dial.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){e.preventDefault();set(+input.value+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1))}});dial.addEventListener('dblclick',()=>set(initial));set(initial);
   }
+  const xcurveMode=xfadePanel.querySelector('#xcurveMode'),xcurveSelect=xfadePanel.querySelector('#xcurveSelect');
+  xcurveMode.addEventListener('click',()=>{xfade.double=!xfade.double;xcurveMode.textContent=xfade.double?'DOUBLE':'SINGLE';if(!xfade.double){xfade.editCurve=1;xcurveSelect.textContent='CURVE 1';}xcurveSelect.hidden=!xfade.double;xfadePanel.curveSet(Math.round((xfade.editCurve===1?xfade.curve:xfade.curve2)*100/9));drawSample();});
+  xcurveSelect.hidden=true;
+  xcurveSelect.addEventListener('click',()=>{xfade.editCurve=xfade.editCurve===1?2:1;xcurveSelect.textContent='CURVE '+xfade.editCurve;xfadePanel.curveSet(Math.round((xfade.editCurve===1?xfade.curve:xfade.curve2)*100/9));drawSample();});
   xfadeButton.addEventListener('click',()=>{if(!$('dualSample').checked){status('Enable DUAL before X-FADE');return;}xfade.enabled=!xfade.enabled;xfadeButton.setAttribute('aria-pressed',String(xfade.enabled));xfadePanel.hidden=!xfade.enabled;if(sample.source&&ctx)playSample(ctx.currentTime+.02);drawSample();});
   $('dualSample').addEventListener('change',()=>{if(!$('dualSample').checked&&xfade.enabled){xfade.enabled=false;xfadeButton.setAttribute('aria-pressed','false');xfadePanel.hidden=true;}drawSample();});
 const status=t=>{$('loopStatus').textContent=t};
