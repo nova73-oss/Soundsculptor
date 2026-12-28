@@ -1067,7 +1067,11 @@ function playGranular(when,pitch=0,sliceIndex=null,gateMode=null){
    bGain.gain.setValueAtTime(0,bAt);bGain.gain.linearRampToValueAtTime(1,bAt+bDuration*.5);bGain.gain.linearRampToValueAtTime(0,bAt+bDuration);
    bSrc.connect(bGain);bGain.connect(voiceB);bSrc.start(bAt,bOffset,bDuration*bRate);bSrc.stop(bAt+bDuration+.005);
    grainSources.push(bSrc);bSrc.onended=()=>{grainSources=grainSources.filter(v=>v!==bSrc);try{bSrc.disconnect();bGain.disconnect()}catch(_){}};
-   grainCursorB+=period*Math.max(.01,sample.speed)*Math.max(.01,sample.dualSpeed);
+   // Keep the red cursor aligned with B's actual source playback rate and direction.
+     const bStep=period*bRate;
+     grainCursorB+=bStep;
+     if(grainGateLoop){grainCursorB=((grainCursorB%b.duration)+b.duration)%b.duration;}
+     else grainCursorB=Math.max(0,Math.min(b.duration-.001,grainCursorB));
    if(grainCursorB>=b.duration)grainCursorB=grainGateLoop?grainCursorB%b.duration:b.duration-.001;
  }
  grainCursor+=period*Math.max(0,sample.speed);if(grainCursor>=end){if(grainGateLoop)grainCursor=begin+(grainCursor-begin)%(end-begin);else{grainCursor=end;}}
