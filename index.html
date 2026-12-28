@@ -499,6 +499,7 @@
 #sampleSpeedLfos .speed-lfo-switches .speed-lfo-mode{grid-column:1;grid-row:1}
 #sampleSpeedLfos .speed-lfo-switches .speed-lfo-sync{grid-column:2;grid-row:1}
 #sampleSpeedLfos .speed-lfo-switches .speed-lfo-ring{grid-column:1;grid-row:2}
+#sampleSpeedLfos .speed-lfo-switches .speed-lfo-pitch{grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:flex-start;gap:4px;margin:6px 0;white-space:nowrap;font-size:clamp(8px,1.9vw,9px)!important}
 #captureConfirmOverlay{overflow:hidden!important;border-radius:2px!important}
 #captureConfirmOverlay .capture-confirm-card{font-size:12px!important;line-height:1.1!important}
 #captureConfirmOverlay small{font-size:9px!important;line-height:1.2!important}
@@ -1175,14 +1176,14 @@ eqRow.addEventListener('input',e=>{if(e.target.matches('input[type="range"]'))eq
 
 function makeSampleEqChain(){if(!ctx)return null;if(eqFilters.length>3)eqFilters.splice(0,eqFilters.length-2);const filters=eqFrequencies.map((f,i)=>{const node=ctx.createBiquadFilter();node.type='peaking';node.frequency.value=f;node.Q.value=1.2;node.gain.value=Number(eqRow.children[i].querySelector('input').value);return node;});for(let i=1;i<filters.length;i++)filters[i-1].connect(filters[i]);eqFilters.push(filters);return filters;}
 
-const speedLfos=[{wave:0,rate:0,depth:0,delay:0,mode:'FREE',sync:false,ring:false,origin:0,seed:0},{wave:0,rate:0,depth:0,delay:0,mode:'FREE',sync:false,ring:false,origin:0,seed:0}];
+const speedLfos=[{wave:0,rate:0,depth:0,delay:0,mode:'FREE',sync:false,ring:false,pitch:true,origin:0,seed:0},{wave:0,rate:0,depth:0,delay:0,mode:'FREE',sync:false,ring:false,pitch:true,origin:0,seed:0}];
 const lfoPanel=document.createElement('div');lfoPanel.id='sampleSpeedLfos';
 const lfoNames=['A','B'],lfoFields=['WAVE','RATE','DEPTH','DELAY'];
 for(let i=0;i<2;i++){
  const section=document.createElement('section');section.className='speed-lfo-bank';
- section.innerHTML='<div class="speed-lfo-title">'+lfoNames[i]+' SPEED LFO</div><div class="speed-lfo-grid"></div><div class="speed-lfo-switches"><label class="speed-lfo-mode"><input type="checkbox"><span class="speed-led"></span> RETRIGGER</label><label class="speed-lfo-sync"><input type="checkbox"><span class="speed-led"></span> SYNC</label><label class="speed-lfo-ring"><input type="checkbox"><span class="speed-led"></span> LFO &gt; AMP</label></div>';
+ section.innerHTML='<div class="speed-lfo-title">'+lfoNames[i]+' SPEED LFO</div><div class="speed-lfo-grid"></div><div class="speed-lfo-switches"><label class="speed-lfo-mode"><input type="checkbox"><span class="speed-led"></span> RETRIGGER</label><label class="speed-lfo-sync"><input type="checkbox"><span class="speed-led"></span> SYNC</label><label class="speed-lfo-ring"><input type="checkbox"><span class="speed-led"></span> LFO &gt; AMP</label><label class="speed-lfo-pitch"><input type="checkbox" checked><span class="speed-led"></span> LFO &gt; PITCH</label></div>';
  const grid=section.querySelector('.speed-lfo-grid');
- section.querySelector('.speed-lfo-mode input').addEventListener('change',e=>{speedLfos[i].mode=e.target.checked?'RETRIGGER':'FREE';});section.querySelector('.speed-lfo-ring input').addEventListener('change',e=>{speedLfos[i].ring=e.target.checked;});section.querySelector('.speed-lfo-sync input').addEventListener('change',e=>{speedLfos[i].sync=e.target.checked;grid.querySelectorAll('.speed-lfo-cell')[1]?.refreshLfo?.();});
+ section.querySelector('.speed-lfo-mode input').addEventListener('change',e=>{speedLfos[i].mode=e.target.checked?'RETRIGGER':'FREE';});section.querySelector('.speed-lfo-ring input').addEventListener('change',e=>{speedLfos[i].ring=e.target.checked;});section.querySelector('.speed-lfo-pitch input').addEventListener('change',e=>{speedLfos[i].pitch=e.target.checked;});section.querySelector('.speed-lfo-sync input').addEventListener('change',e=>{speedLfos[i].sync=e.target.checked;grid.querySelectorAll('.speed-lfo-cell')[1]?.refreshLfo?.();});
  for(const key of lfoFields){const cell=document.createElement('div');cell.className='speed-lfo-cell';
   cell.innerHTML='<div class="speed-lfo-value"></div><div class="sample-knob speed-lfo-knob" role="slider" tabindex="0" aria-label="'+lfoNames[i]+' LFO '+key+'"><i></i></div><div class="speed-lfo-label">'+key+'</div>';
   const knob=cell.querySelector('.speed-lfo-knob'),value=cell.querySelector('.speed-lfo-value');let v=0;
@@ -1203,7 +1204,7 @@ for(let i=0;i<2;i++){
  lfoPanel.append(section);
 }
 const ampPanel=$('sampleAmpDials');if(ampPanel)ampPanel.insertAdjacentElement('afterend',lfoPanel);
-function resetSpeedLfos(){lfoPanel.querySelectorAll('.speed-lfo-cell').forEach(c=>c.resetLfo());lfoPanel.querySelectorAll('.speed-lfo-mode input,.speed-lfo-sync input,.speed-lfo-ring input').forEach(e=>{e.checked=false;e.dispatchEvent(new Event('change'));});}
+function resetSpeedLfos(){lfoPanel.querySelectorAll('.speed-lfo-cell').forEach(c=>c.resetLfo());lfoPanel.querySelectorAll('.speed-lfo-mode input,.speed-lfo-sync input,.speed-lfo-ring input,.speed-lfo-pitch input').forEach(e=>{e.checked=e.closest('.speed-lfo-pitch')!==null;e.dispatchEvent(new Event('change'));});}
 function speedLfoValue(l,t){if(!l.rate||!l.depth)return 1;const elapsed=Math.max(0,t-l.origin-l.delay);if(t<l.origin+l.delay)return 1;
  const phase=elapsed*l.rate,cycle=phase%1;let w=0;
  if(l.wave===0)w=Math.sin(2*Math.PI*phase);
@@ -1221,8 +1222,8 @@ function updateSpeedLfos(){if(!ctx||!sample.source)return;
  if(sample.lfoVoiceA)sample.lfoVoiceA.gain.setTargetAtTime((sample.dual?Math.cos(sample.dualMix*Math.PI/2):1)*ringGain(speedLfos[0]),t,.008);
  if(sample.lfoVoiceB)sample.lfoVoiceB.gain.setTargetAtTime(Math.sin(sample.dualMix*Math.PI/2)*ringGain(speedLfos[1]),t,.008);
  const base=sample.rate||sample.speed;
- sample.source.playbackRate.setTargetAtTime(Math.max(.001,base*bend*speedLfoValue(speedLfos[0],t)),t,.012);
- if(sample.secondSource)sample.secondSource.playbackRate.setTargetAtTime(Math.max(.001,base*sample.dualSpeed*bend*speedLfoValue(speedLfos[1],t)),t,.012);
+ sample.source.playbackRate.setTargetAtTime(Math.max(.001,base*bend*(speedLfos[0].pitch?speedLfoValue(speedLfos[0],t):1)),t,.012);
+ if(sample.secondSource)sample.secondSource.playbackRate.setTargetAtTime(Math.max(.001,base*sample.dualSpeed*bend*(speedLfos[1].pitch?speedLfoValue(speedLfos[1],t):1)),t,.012);
 }
 setInterval(updateSpeedLfos,25);
 
