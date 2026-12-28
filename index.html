@@ -797,13 +797,7 @@ async function exportWav(toSampler=false){if(!ready())return;const usable=tracks
   if(toSampler){loadMixIntoSampler(l,r,ctx.sampleRate);return}const file=wav(l,r,ctx.sampleRate);try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Soundsculptor Mix'});return}}catch(e){if(e.name==='AbortError')return}const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 
   const sampleAmpSpecs=[['attack','ATTACK',.001,5,.005],['decay','DECAY',.001,5,.1],['sustain','SUSTAIN',0,1,1],['release','RELEASE',.001,5,.02]];
-  for(const [key,name,min,max,def] of sampleAmpSpecs){const cell=document.createElement('div');cell.className='sample-dial';cell.innerHTML='<div class="sample-dial-value"></div><div class="sample-knob" role="slider" tabindex="0" aria-label="Sample '+name+'"><i></i></div><span>'+name+'</span>';$('sampleAmpDials').append(cell);const knob=cell.querySelector('.sample-knob');let v=def;const normalize=x=>key==='sustain'?x:Math.log(x/min)/Math.log(max/min),denormalize=x=>key==='sustain'?x:min*Math.pow(max/min,x);function set(x){v=Math.max(min,Math.min(max,x));sample.amp[key]=v;
-     if(key==='sustain'&&grainBus&&grainEnvelope&&ctx&&grainSustainTracking){
-       const g=grainEnvelope.gain,t=ctx.currentTime;
-       g.cancelScheduledValues(t);g.setValueAtTime(Math.max(.00001,g.value),t);
-       g.setTargetAtTime(Math.max(.00001,v),t,.015);
-     }
-     if(sample.source&&sample.env&&ctx){const g=sample.env.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(Math.max(.00001,g.value),t);if(key==='attack')g.setTargetAtTime(1,t,Math.max(.001,v/5));else if(key==='decay')g.setTargetAtTime(Math.max(.00001,sample.amp.sustain),t,Math.max(.001,v/5));else if(key==='sustain')g.setTargetAtTime(Math.max(.00001,v),t,.015);else if(key==='release')g.setTargetAtTime(Math.max(.00001,sample.amp.sustain),t,.015);} knob.querySelector('i').style.transform='rotate('+(-135+270*normalize(v))+'deg)';knob.setAttribute('aria-valuenow',v);cell.querySelector('.sample-dial-value').textContent=key==='sustain'?Math.round(v*100)+'%':v.toFixed(v<.01?3:2)+' s';drawSample()}let y,old;knob.addEventListener('pointerdown',e=>{y=e.clientY;old=normalize(v);knob.setPointerCapture(e.pointerId)});knob.addEventListener('pointermove',e=>{if(knob.hasPointerCapture(e.pointerId))set(denormalize(Math.max(0,Math.min(1,old+(y-e.clientY)/160))))});knob.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){e.preventDefault();set(denormalize(Math.max(0,Math.min(1,normalize(v)+(['ArrowUp','ArrowRight'].includes(e.key)?.02:-.02)))))}});knob.addEventListener('dblclick',()=>set(def));knob.setAdsrValue=set;knob.addEventListener('pointerdown',()=>{if(window.sampleAdsrMarkCustom)window.sampleAdsrMarkCustom();});set(def)}
+  for(const [key,name,min,max,def] of sampleAmpSpecs){const cell=document.createElement('div');cell.className='sample-dial';cell.innerHTML='<div class="sample-dial-value"></div><div class="sample-knob" role="slider" tabindex="0" aria-label="Sample '+name+'"><i></i></div><span>'+name+'</span>';$('sampleAmpDials').append(cell);const knob=cell.querySelector('.sample-knob');let v=def;const normalize=x=>key==='sustain'?x:Math.log(x/min)/Math.log(max/min),denormalize=x=>key==='sustain'?x:min*Math.pow(max/min,x);function set(x){v=Math.max(min,Math.min(max,x));sample.amp[key]=v;if(sample.source&&sample.env&&ctx){const g=sample.env.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(Math.max(.00001,g.value),t);if(key==='attack')g.setTargetAtTime(1,t,Math.max(.001,v/5));else if(key==='decay')g.setTargetAtTime(Math.max(.00001,sample.amp.sustain),t,Math.max(.001,v/5));else if(key==='sustain')g.setTargetAtTime(Math.max(.00001,v),t,.015);else if(key==='release')g.setTargetAtTime(Math.max(.00001,sample.amp.sustain),t,.015);} knob.querySelector('i').style.transform='rotate('+(-135+270*normalize(v))+'deg)';knob.setAttribute('aria-valuenow',v);cell.querySelector('.sample-dial-value').textContent=key==='sustain'?Math.round(v*100)+'%':v.toFixed(v<.01?3:2)+' s';drawSample()}let y,old;knob.addEventListener('pointerdown',e=>{y=e.clientY;old=normalize(v);knob.setPointerCapture(e.pointerId)});knob.addEventListener('pointermove',e=>{if(knob.hasPointerCapture(e.pointerId))set(denormalize(Math.max(0,Math.min(1,old+(y-e.clientY)/160))))});knob.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){e.preventDefault();set(denormalize(Math.max(0,Math.min(1,normalize(v)+(['ArrowUp','ArrowRight'].includes(e.key)?.02:-.02)))))}});knob.addEventListener('dblclick',()=>set(def));knob.setAdsrValue=set;knob.addEventListener('pointerdown',()=>{if(window.sampleAdsrMarkCustom)window.sampleAdsrMarkCustom();});set(def)}
 
   // Preset selector is initialized only after all four ADSR knobs exist.
   const adsrHost=$('sampleAmpDials');
@@ -882,8 +876,7 @@ let sliceEnvTimer=null,sliceEnvNext=0;
    sliceEnvNext+=length;
   }
  }
- let grainEnvelopeSustainAt=0,grainSustainTracking=false;
-  let grainTimer=null,grainBus=null,grainSources=[],grainEpoch=0,grainCursor=0,grainCursorB=0,grainReleaseTimer=null,grainEnvelope=null,grainGateLoop=false,grainCaptureTap=null;
+ let grainTimer=null,grainBus=null,grainSources=[],grainEpoch=0,grainCursor=0,grainCursorB=0,grainReleaseTimer=null,grainEnvelope=null,grainGateLoop=false,grainCaptureTap=null;
  let grainPositionFraction=0;
   let fixedWaveCenter=null;
 const grainSettings={size:120,density:18,spray:10,jitter:0};
@@ -1035,8 +1028,8 @@ function sliceEdges(){
  sliceCache={key,edges};return edges;
 }
 
-function releaseGranular(){if(!grainBus||!ctx)return;grainSustainTracking=false;grainEnvelopeSustainAt=Infinity;if(grainTimer!==null){clearInterval(grainTimer);grainTimer=null;}const epoch=grainEpoch;const release=Math.max(.005,sample.amp.release);if(grainEnvelope){const g=grainEnvelope.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(Math.max(.00001,g.value),t);g.setTargetAtTime(.00001,t,Math.max(.001,release/4));}if(grainReleaseTimer!==null)clearTimeout(grainReleaseTimer);grainReleaseTimer=setTimeout(()=>{if(epoch===grainEpoch)stopGranular();},Math.ceil((release+.1)*1000));}
-  function stopGranular(){grainCaptureTap=null;if(grainReleaseTimer!==null){clearTimeout(grainReleaseTimer);grainReleaseTimer=null;}grainEnvelope=null;grainSustainTracking=false;grainEpoch++;if(grainTimer!==null){clearInterval(grainTimer);grainTimer=null;}for(const voice of grainSources){try{voice.stop()}catch(_){}}grainSources=[];if(grainBus){try{grainBus.disconnect()}catch(_){ }grainBus=null;}}
+function releaseGranular(){if(!grainBus||!ctx)return;if(grainTimer!==null){clearInterval(grainTimer);grainTimer=null;}const epoch=grainEpoch;const release=Math.max(.005,sample.amp.release);if(grainEnvelope){const g=grainEnvelope.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(Math.max(.00001,g.value),t);g.setTargetAtTime(.00001,t,Math.max(.001,release/4));}if(grainReleaseTimer!==null)clearTimeout(grainReleaseTimer);grainReleaseTimer=setTimeout(()=>{if(epoch===grainEpoch)stopGranular();},Math.ceil((release+.1)*1000));}
+  function stopGranular(){grainCaptureTap=null;if(grainReleaseTimer!==null){clearTimeout(grainReleaseTimer);grainReleaseTimer=null;}grainEnvelope=null;grainEpoch++;if(grainTimer!==null){clearInterval(grainTimer);grainTimer=null;}for(const voice of grainSources){try{voice.stop()}catch(_){}}grainSources=[];if(grainBus){try{grainBus.disconnect()}catch(_){ }grainBus=null;}}
 function playGranular(when,pitch=0,sliceIndex=null,gateMode=null){
  if(!sample.buffer||!ctx)return;
  stopSample(true);
@@ -1049,18 +1042,11 @@ function playGranular(when,pitch=0,sliceIndex=null,gateMode=null){
  const at0=Math.max(ctx.currentTime,when||ctx.currentTime),a=Math.max(.001,sample.amp.attack),d=Math.max(.001,sample.amp.decay);
  envelope.gain.setValueAtTime(.00001,at0);envelope.gain.linearRampToValueAtTime(1,at0+a);
  envelope.gain.linearRampToValueAtTime(Math.max(.00001,sample.amp.sustain),at0+a+d);
- grainEnvelopeSustainAt=at0+a+d;grainSustainTracking=false;
-   const eq=makeSampleEqChain();const grainOut=eq?eq[eq.length-1]:envelope;if(eq)envelope.connect(eq[0]);grainOut.connect(getSampleCaptureBus());grainOut.connect(window.soundFxEnabled&&window.soundFxEnabled()?window.soundFxMasterInput:ctx.destination);grainCaptureTap=grainOut;
+ const eq=makeSampleEqChain();const grainOut=eq?eq[eq.length-1]:envelope;if(eq)envelope.connect(eq[0]);grainOut.connect(getSampleCaptureBus());grainOut.connect(window.soundFxEnabled&&window.soundFxEnabled()?window.soundFxMasterInput:ctx.destination);grainCaptureTap=grainOut;
  const epoch=++grainEpoch;grainCursor=begin+(end-begin)*grainPositionFraction;grainCursorB=sample.dualOffset*b.duration;grainGateLoop=gateMode==='HOLD'||gateMode==='LATCH'||(gateMode===null&&sample.loop);
  const voiceA=ctx.createGain(),voiceB=ctx.createGain();voiceA.connect(bus);voiceB.connect(bus);
  const updateGrainMix=()=>{const angle=sample.dual?Math.max(0,Math.min(1,sample.dualMix))*Math.PI/2:0;voiceA.gain.value=Math.cos(angle);voiceB.gain.value=sample.dual?Math.sin(angle):0;};
  const tick=()=>{if(epoch!==grainEpoch||!grainBus||!ctx)return;
-   if(grainGateLoop&&!grainSustainTracking&&ctx.currentTime>=grainEnvelopeSustainAt){
-     grainSustainTracking=true;
-     const g=envelope.gain,t=ctx.currentTime;
-     g.cancelScheduledValues(t);g.setValueAtTime(Math.max(.00001,g.value),t);
-     g.setTargetAtTime(Math.max(.00001,sample.amp.sustain),t,.015);
-   }
  updateGrainMix();
  if(!grainGateLoop && grainCursor>=end){if(grainTimer!==null){clearInterval(grainTimer);grainTimer=null;}const release=Math.max(.005,sample.amp.release);envelope.gain.cancelScheduledValues(ctx.currentTime);envelope.gain.setTargetAtTime(.00001,ctx.currentTime,release/4);grainReleaseTimer=setTimeout(()=>{if(epoch===grainEpoch)stopGranular();},Math.ceil((release+.1)*1000));return;}
  const now=ctx.currentTime,rate=Math.max(.01,sample.speed)*Math.pow(2,(pitch+(window.soundPitchBend||0))/12),size=Math.max(.01,grainSettings.size/1000),period=1/Math.max(1,grainSettings.density);
