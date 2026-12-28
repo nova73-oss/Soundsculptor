@@ -1387,7 +1387,7 @@ sampleDial('sampleZoom',0,v=>{sample.zoom=Math.pow(16,v);$('sampleZoomValue').te
    captureWaveUndo();commitWave(output,0,output.duration,'Rendered audio appended ('+output.duration.toFixed(2)+' s total)');
   }catch(e){alert('ADD failed: '+e.message);status('ADD failed');}});
   const flipInput=$('sampleReverse'),flipLabel=flipInput.closest('label');
-function setFlipMode(mode,retrigger=false){sample.flipMode=mode;sample.reverse=mode===1||mode===2;sample.reverseB=mode===1||mode===3;flipInput.checked=mode!==0;flipLabel.lastChild.textContent=' '+['OFF','FLIP','FLIP A','FLIP B'][mode];if(retrigger&&sample.source)playSample(ctx.currentTime+.02);}
+function setFlipMode(mode,retrigger=false){sample.flipMode=mode;sample.reverse=mode===1||mode===2;sample.reverseB=mode===1||mode===3;flipInput.checked=mode!==0;flipLabel.lastChild.textContent=' '+['FLIP','FLIP','FLIP A','FLIP B'][mode];if(retrigger&&sample.source)playSample(ctx.currentTime+.02);}
 flipLabel.addEventListener('click',e=>{e.preventDefault();setFlipMode(((sample.flipMode||0)+1)%4,true);});
 setFlipMode(0);
 $('sampleWave').addEventListener('pointerdown',e=>{if(!sample.buffer)return;const r=e.currentTarget.getBoundingClientRect(),v=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),t=(waveViewStart()+v*sample.buffer.duration/sample.zoom);const edges=regionEdges();if(edges&&edges.length>1){let idx=0;for(let j=0;j<edges.length-1;j++)if(t>=edges[j])idx=j;selectedSlice=Math.min(edges.length-2,idx);updateSliceDials()}const which=Math.abs(t-sample.start)<Math.abs(t-sample.end)?'start':'end';e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.dataset.drag=which;updateTrim(which,t/sample.buffer.duration)});$('sampleWave').addEventListener('pointermove',e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId)||!sample.buffer)return;const r=e.currentTarget.getBoundingClientRect();updateTrim(e.currentTarget.dataset.drag,(waveViewStart()+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*sample.buffer.duration/sample.zoom)/sample.buffer.duration)});
@@ -1748,7 +1748,7 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
   label.classList.toggle('cycle-loop',mode===2);
   label.setAttribute('aria-label',['Off','Play once','Loop'][mode]);
   label.title=['OFF: stop playback','PLAY: play once','LOOP: repeat playback'][mode];
-  label.lastChild.textContent=' '+['OFF','PLAY','LOOP'][mode];
+  label.lastChild.textContent=' '+['PLAY','PLAY','LOOP'][mode];
  }
  function apply(next){
   mode=next;render();
