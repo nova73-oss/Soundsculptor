@@ -2118,7 +2118,7 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
   const title=track?.querySelector('.sample-title');
   const edit=track?.querySelector('.wave-edit-tools');
   if(title && edit && title.nextElementSibling!==edit) edit.before(title);
-  const mode=track?.querySelector('#sampleModeSelect');if(title && mode && mode.parentElement!==title)title.appendChild(mode);
+  const mode=track?.querySelector('#sampleModeSelect');// SAMPLE/GRAIN is positioned in the dedicated mode row.
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',placeSampleTitle);
  else placeSampleTitle();
@@ -2153,4 +2153,22 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
  label.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();apply((mode+1)%4);},true);
  document.querySelector('#samplePlayer .module-reset')?.addEventListener('click',()=>{mode=0;render();});
  render();
-})();</script><script id="granular-rotary-events">(()=>{for(const dial of document.querySelectorAll('#granularControls .grain-rotary')){const input=document.getElementById(dial.dataset.control);const lo=+input.min,hi=+input.max,original=+input.value;function set(v){v=Math.round(Math.max(lo,Math.min(hi,v)));input.value=v;dial.style.setProperty('--angle',(-135+270*(v-lo)/(hi-lo))+'deg');dial.setAttribute('aria-valuenow',v);input.dispatchEvent(new Event('input',{bubbles:true}));}dial.addEventListener('pointerdown',e=>{e.preventDefault();dial.setPointerCapture(e.pointerId);const y=e.clientY,v=+input.value;const move=ev=>set(v+(y-ev.clientY)*(hi-lo)/180);const up=()=>{dial.removeEventListener('pointermove',move);dial.removeEventListener('pointerup',up);dial.removeEventListener('pointercancel',up)};dial.addEventListener('pointermove',move);dial.addEventListener('pointerup',up);dial.addEventListener('pointercancel',up)});dial.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){e.preventDefault();set(+input.value+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1)*(hi-lo)/100)}});dial.addEventListener('dblclick',()=>set(original));}})();</script></body></html>
+})();</script><script id="granular-rotary-events">(()=>{for(const dial of document.querySelectorAll('#granularControls .grain-rotary')){const input=document.getElementById(dial.dataset.control);const lo=+input.min,hi=+input.max,original=+input.value;function set(v){v=Math.round(Math.max(lo,Math.min(hi,v)));input.value=v;dial.style.setProperty('--angle',(-135+270*(v-lo)/(hi-lo))+'deg');dial.setAttribute('aria-valuenow',v);input.dispatchEvent(new Event('input',{bubbles:true}));}dial.addEventListener('pointerdown',e=>{e.preventDefault();dial.setPointerCapture(e.pointerId);const y=e.clientY,v=+input.value;const move=ev=>set(v+(y-ev.clientY)*(hi-lo)/180);const up=()=>{dial.removeEventListener('pointermove',move);dial.removeEventListener('pointerup',up);dial.removeEventListener('pointercancel',up)};dial.addEventListener('pointermove',move);dial.addEventListener('pointerup',up);dial.addEventListener('pointercancel',up)});dial.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){e.preventDefault();set(+input.value+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1)*(hi-lo)/100)}});dial.addEventListener('dblclick',()=>set(original));}})();</script><style id="sample-shift-mode-row-style">
+#samplePlayer .sample-mode-shift-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:7px 0 4px;align-items:center}
+#samplePlayer .sample-mode-shift-row button{box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:32px!important;margin:0!important;padding:0 5px!important;background:linear-gradient(#292b2b,#101514)!important;border:1px solid #45433c!important;border-radius:3px!important;box-shadow:inset 0 2px 5px #070909!important;color:#c4a573!important;font:600 clamp(10px,2.5vw,12px) system-ui!important;letter-spacing:.04em!important;white-space:nowrap!important;cursor:pointer}
+#samplePlayer .sample-mode-shift-row #sampleModeSelect{max-width:none!important;flex:initial!important}
+#samplePlayer .sample-mode-shift-row #sampleShiftToggle[aria-pressed="true"]{color:#b9a1d0!important;border-color:#756487!important;background:linear-gradient(#302b37,#1b1922)!important;box-shadow:inset 0 1px 6px #0d0b12,0 0 4px #765c8a55!important}
+#samplePlayer .sample-mode-shift-row button:focus-visible{outline:2px solid #b9a1d0;outline-offset:2px}
+</style>
+<script id="sample-shift-mode-row-script">(function(){
+ const track=document.querySelector('#samplePlayer .sample-track');
+ const mode=document.getElementById('sampleModeSelect');
+ const edit=track?.querySelector('.wave-edit-tools');
+ if(!track||!mode||!edit)return;
+ const row=document.createElement('div');row.className='sample-mode-shift-row';
+ const shift=document.createElement('button');shift.type='button';shift.id='sampleShiftToggle';shift.textContent='SHIFT';shift.setAttribute('aria-pressed','false');
+ edit.insertAdjacentElement('beforebegin',row);row.append(mode,shift);
+ shift.addEventListener('click',()=>{const active=shift.getAttribute('aria-pressed')!=='true';shift.setAttribute('aria-pressed',String(active));window.soundsculptorShift=active;window.dispatchEvent(new CustomEvent('soundsculptor-shift-change',{detail:{active}}));});
+ window.soundsculptorShift=false;
+})();</script>
+</body></html>
