@@ -1034,6 +1034,7 @@ function playGranular(when,pitch=0,sliceIndex=null,gateMode=null){
  if(!sample.buffer||!ctx)return;
  stopSample(true);
  const b=sample.buffer;let begin=sample.start,end=sample.end;
+ if((sample.reverse||sample.reverseB)&&!sample.reverseBuffer){const rev=ctx.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const from=b.getChannelData(c),to=rev.getChannelData(c);for(let i=0;i<b.length;i++)to[i]=from[b.length-1-i]}sample.reverseBuffer=rev;}
  if(sliceIndex===null&&(sample.slices||freeSlices))sliceIndex=selectedSlice;
    if(sliceIndex!==null&&(sample.slices||freeSlices)){const edges=regionEdges()||[begin,end],i=((sliceIndex%(edges.length-1))+(edges.length-1))%(edges.length-1);begin=edges[i];end=edges[i+1];}
  begin=Math.max(0,Math.min(b.duration-.001,begin));end=Math.min(b.duration,Math.max(begin+.001,end));
@@ -1053,28 +1054,29 @@ function playGranular(when,pitch=0,sliceIndex=null,gateMode=null){
  const start=Math.max(now,when||now),spread=(end-begin)*grainSettings.spray/100,random=(Math.random()*2-1)*spread;
  const offset=Math.max(begin,Math.min(end-.001,grainCursor+random));
  const available=Math.max(.005,(end-offset)/rate);const duration=Math.min(size,available);
- const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=b;src.playbackRate.value=rate;
+ const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=sample.reverse?sample.reverseBuffer:b;src.playbackRate.value=rate;
  const jitter=(Math.random()*2-1)*period*grainSettings.jitter/100;const at=Math.max(now,start+jitter);
  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(1,at+duration*.5);gain.gain.linearRampToValueAtTime(0,at+duration);
- src.connect(gain);gain.connect(voiceA);src.start(at,offset,duration*rate);src.stop(at+duration+.005);grainSources.push(src);src.onended=()=>{grainSources=grainSources.filter(v=>v!==src);try{src.disconnect();gain.disconnect()}catch(_){}};
+ src.connect(gain);gain.connect(voiceA);src.start(at,sample.reverse?Math.max(0,b.duration-offset-duration*rate):offset,duration*rate);src.stop(at+duration+.005);grainSources.push(src);src.onended=()=>{grainSources=grainSources.filter(v=>v!==src);try{src.disconnect();gain.disconnect()}catch(_){}};
  if(sample.dual){
    const bRate=Math.max(.01,rate*Math.max(.01,sample.dualSpeed));
    const bSpread=b.duration*grainSettings.spray/100;
-   const bOffset=Math.max(0,Math.min(b.duration-.001,grainCursorB+(Math.random()*2-1)*bSpread));
+   const bOriginal=Math.max(0,Math.min(b.duration-.001,grainCursorB+(Math.random()*2-1)*bSpread));
+   const bOffset=sample.reverseB?Math.max(0,b.duration-bOriginal-.001):bOriginal;
    const bDuration=Math.min(size,Math.max(.005,(b.duration-bOffset)/bRate));
-   const bSrc=ctx.createBufferSource(),bGain=ctx.createGain();bSrc.buffer=b;bSrc.playbackRate.value=bRate;
+   const bSrc=ctx.createBufferSource(),bGain=ctx.createGain();bSrc.buffer=sample.reverseB?sample.reverseBuffer:b;bSrc.playbackRate.value=bRate;
    const bAt=Math.max(now,start+(Math.random()*2-1)*period*grainSettings.jitter/100);
    bGain.gain.setValueAtTime(0,bAt);bGain.gain.linearRampToValueAtTime(1,bAt+bDuration*.5);bGain.gain.linearRampToValueAtTime(0,bAt+bDuration);
    bSrc.connect(bGain);bGain.connect(voiceB);bSrc.start(bAt,bOffset,bDuration*bRate);bSrc.stop(bAt+bDuration+.005);
    grainSources.push(bSrc);bSrc.onended=()=>{grainSources=grainSources.filter(v=>v!==bSrc);try{bSrc.disconnect();bGain.disconnect()}catch(_){}};
-   // Keep the red cursor aligned with B's actual source playback rate and direction.
-     const bStep=period*bRate;
-     grainCursorB+=bStep;
-     if(grainGateLoop){grainCursorB=((grainCursorB%b.duration)+b.duration)%b.duration;}
-     else grainCursorB=Math.max(0,Math.min(b.duration-.001,grainCursorB));
+   grainCursorB+=(sample.reverseB?-1:1)*period*bRate;
+   if(grainCursorB>b.duration)grainCursorB=grainGateLoop?grainCursorB%b.duration:b.duration-.001;
+   if(grainCursorB<0)grainCursorB=grainGateLoop?((grainCursorB%b.duration)+b.duration)%b.duration:0;
    if(grainCursorB>=b.duration)grainCursorB=grainGateLoop?grainCursorB%b.duration:b.duration-.001;
  }
- grainCursor+=period*Math.max(0,sample.speed);if(grainCursor>=end){if(grainGateLoop)grainCursor=begin+(grainCursor-begin)%(end-begin);else{grainCursor=end;}}
+ grainCursor+=(sample.reverse?-1:1)*period*Math.max(0,sample.speed);
+ if(grainCursor>=end){if(grainGateLoop)grainCursor=begin+(grainCursor-begin)%(end-begin);else grainCursor=end;}
+ if(grainCursor<begin){if(grainGateLoop)grainCursor=end-((begin-grainCursor)%(end-begin));else grainCursor=begin;}
  };
  tick();if(grainBus&&epoch===grainEpoch)grainTimer=setInterval(tick,1000/Math.max(1,grainSettings.density));
  sample.activeSlice=sliceIndex;drawSample();
@@ -1266,7 +1268,17 @@ let lastWavePlayhead=null;
     const edges=regionEdges();return edges&&edges.length>1?edges[Math.min(selectedSlice,edges.length-2)]:sample.start;
   }
   function waveViewStart(){if(!sample.buffer)return 0;const d=sample.buffer.duration,span=d/Math.max(1,sample.zoom),center=fixedWaveCenter===null?sample.start:fixedWaveCenter;return Math.max(0,Math.min(d-span,center-span/2));}
-  function drawSample(){const canvas=$('sampleWave'),c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.fillStyle='#07100b';c.fillRect(0,0,w,h);if(!sample.buffer)return;const a=sample.buffer.getChannelData(0),zoom=sample.zoom||1,spanFrames=a.length/zoom,viewBegin=Math.max(0,Math.min(a.length-spanFrames,waveViewStart()/sample.buffer.duration*a.length)),stride=Math.max(1,Math.floor(spanFrames/w));
+  function sampleBMarkerPosition(){
+ const d=sample.buffer?.duration||0, origin=sample.dualOffset*d;
+ if(!d||!sample.secondSource||!ctx)return origin;
+ const elapsed=Math.max(0,ctx.currentTime-sample.started);
+ const rate=Math.max(.001,sample.secondSource.playbackRate.value||sample.speed*sample.dualSpeed);
+ let pos=origin+(sample.reverseB?-1:1)*elapsed*rate;
+ if(sample.secondSource.loop){pos=((pos%d)+d)%d;}
+ else pos=Math.max(0,Math.min(d,pos));
+ return pos;
+}
+function drawSample(){const canvas=$('sampleWave'),c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.fillStyle='#07100b';c.fillRect(0,0,w,h);if(!sample.buffer)return;const a=sample.buffer.getChannelData(0),zoom=sample.zoom||1,spanFrames=a.length/zoom,viewBegin=Math.max(0,Math.min(a.length-spanFrames,waveViewStart()/sample.buffer.duration*a.length)),stride=Math.max(1,Math.floor(spanFrames/w));
     let displayGain=1;
     if($('sampleScale')?.checked){
       let visiblePeak=0;
@@ -1292,7 +1304,7 @@ let lastWavePlayhead=null;
     // Red marker shows Voice B's offset within the currently selected region.
     const lo=sample.activeSlice!=null?(sample.activeBegin??sample.start):sample.start;
     const hi=sample.activeSlice!=null?(sample.activeEnd??sample.end):sample.end;
-    const offsetTime=(window.soundSampleGranularMode&&grainBus)?grainCursorB:sample.dualOffset*sample.buffer.duration;
+    const offsetTime=(window.soundSampleGranularMode&&grainBus)?grainCursorB:sampleBMarkerPosition();
     const ox=px(offsetTime);
     if(ox>=0&&ox<=w){c.save();c.strokeStyle='#ff4949';c.lineWidth=2;c.shadowColor='#e52626';c.shadowBlur=4;c.beginPath();c.moveTo(ox,0);c.lineTo(ox,h);c.stroke();c.restore()}
    }
