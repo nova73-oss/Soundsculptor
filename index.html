@@ -620,7 +620,7 @@
 #sampleTenBandEq .eq-live-line{position:absolute;left:50%;top:50%;width:11px;height:2px;transform:translate(-50%,-50%);border-radius:2px;background:#ff9b30;box-shadow:0 0 5px #ff8c24;pointer-events:none;z-index:3;display:none}
 #sampleTenBandEq .eq-live-line.active{display:block}
 </style><style id="sample-modulation-presets-style">
-.sample-modulation-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 2px 9px;margin:8px 0 5px;background:none;border:0;border-bottom:1px solid #8b734c;border-radius:0;box-shadow:0 3px 5px -4px #000;color:#c9af7c;font:700 11px system-ui;letter-spacing:1.6px}
+.sample-modulation-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 2px 9px;margin:-8px 0 5px;background:none;border:0;border-bottom:1px solid #8b734c;border-radius:0;box-shadow:0 3px 5px -4px #000;color:#c9af7c;font:700 11px system-ui;letter-spacing:1.6px}
 .sample-modulation-header #modPresetOpen{min-width:0;max-width:60%;height:32px;padding:0 7px!important;text-align:center!important;white-space:normal;background:linear-gradient(#292b2b,#101514)!important;border:1px solid #45433c!important;border-radius:3px!important;box-shadow:inset 0 2px 5px #070909!important;color:#c4a573!important;font:clamp(9px,2.4vw,11px) system-ui!important;letter-spacing:.03em!important}
 .mod-preset-overlay[hidden]{display:none!important}.mod-preset-overlay{position:fixed;inset:0;z-index:999999;background:#050505d9;display:flex;align-items:center;justify-content:center;padding:16px}
 .mod-preset-dialog{width:min(440px,100%);max-height:85vh;overflow:auto;background:linear-gradient(#292823,#11110f);border:1px solid #a28a60;border-radius:10px;padding:14px;box-shadow:0 15px 40px #000;color:#d9c49c;font:11px system-ui}
@@ -830,7 +830,7 @@ async function exportWav(toSampler=false){if(!ready())return;const usable=tracks
   adsrHeader.innerHTML='<span class="adsr-preset-title">ADSR</span><button type="button" class="eq-preset-screen" id="adsrPresetOpen" aria-label="Choose ADSR preset">DEFAULT <span>▾</span></button>';
   adsrHost.insertAdjacentElement('beforebegin',adsrHeader);
   const modHeader=document.createElement('div');modHeader.className='sample-modulation-header';
-  modHeader.innerHTML='<span>SAMPLE MODULATION</span><button type="button" class="eq-preset-screen" id="modPresetOpen">GLOBAL MODULATION PRESETS</button>';
+  modHeader.innerHTML='<span>SAMPLE<br>MODULATION</span><button type="button" class="eq-preset-screen" id="modPresetOpen">MODULATION MASTER</button>';
   adsrHeader.insertAdjacentElement('beforebegin',modHeader);
   const adsrScreen=adsrHeader.querySelector('#adsrPresetOpen');
   const adsrOverlay=document.createElement('div');adsrOverlay.id='adsrPresetOverlay';adsrOverlay.setAttribute('role','dialog');adsrOverlay.setAttribute('aria-modal','true');adsrOverlay.setAttribute('aria-label','ADSR presets');
