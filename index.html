@@ -1190,7 +1190,7 @@ const modeButton=$('sampleModeSelect'),granularPanel=$('granularControls');
    grainCursor=a+(b-a)*grainPositionFraction;drawSample();}
  });
 
-function showSampleMode(){modeButton.innerHTML='<span class="mode-sample">SAMPLE</span><span class="mode-dot"> • </span><span class="mode-grain">GRAIN</span>';}
+function showSampleMode(){modeButton.textContent=window.soundSampleGranularMode?'GRAIN':'SAMPLE';}
 modeButton.addEventListener('click',()=>{window.soundSampleGranularMode=!window.soundSampleGranularMode;showSampleMode();modeButton.setAttribute('aria-pressed',String(window.soundSampleGranularMode));granularPanel.hidden=!window.soundSampleGranularMode;stopSample();});showSampleMode();
 for(const [id,key,suffix] of [['grainSize','size',' ms'],['grainDensity','density',' /s'],['grainSpray','spray','%'],['grainJitter','jitter','%']]){$(id).addEventListener('input',e=>{grainSettings[key]=Number(e.target.value);$(id+'Value').textContent=grainSettings[key]+suffix;if(grainTimer!==null&&key==='density'){clearInterval(grainTimer);grainTimer=null;stopGranular();playGranular(ctx.currentTime);}});}
 
@@ -2154,11 +2154,11 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
  document.querySelector('#samplePlayer .module-reset')?.addEventListener('click',()=>{mode=0;render();});
  render();
 })();</script><script id="granular-rotary-events">(()=>{for(const dial of document.querySelectorAll('#granularControls .grain-rotary')){const input=document.getElementById(dial.dataset.control);const lo=+input.min,hi=+input.max,original=+input.value;function set(v){v=Math.round(Math.max(lo,Math.min(hi,v)));input.value=v;dial.style.setProperty('--angle',(-135+270*(v-lo)/(hi-lo))+'deg');dial.setAttribute('aria-valuenow',v);input.dispatchEvent(new Event('input',{bubbles:true}));}dial.addEventListener('pointerdown',e=>{e.preventDefault();dial.setPointerCapture(e.pointerId);const y=e.clientY,v=+input.value;const move=ev=>set(v+(y-ev.clientY)*(hi-lo)/180);const up=()=>{dial.removeEventListener('pointermove',move);dial.removeEventListener('pointerup',up);dial.removeEventListener('pointercancel',up)};dial.addEventListener('pointermove',move);dial.addEventListener('pointerup',up);dial.addEventListener('pointercancel',up)});dial.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){e.preventDefault();set(+input.value+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1)*(hi-lo)/100)}});dial.addEventListener('dblclick',()=>set(original));}})();</script><style id="sample-shift-mode-row-style">
-#samplePlayer .sample-mode-shift-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:7px 0 4px;align-items:center}
-#samplePlayer .sample-mode-shift-row button{box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:32px!important;margin:0!important;padding:0 5px!important;background:linear-gradient(#292b2b,#101514)!important;border:1px solid #45433c!important;border-radius:3px!important;box-shadow:inset 0 2px 5px #070909!important;color:#c4a573!important;font:600 clamp(10px,2.5vw,12px) system-ui!important;letter-spacing:.04em!important;white-space:nowrap!important;cursor:pointer}
-#samplePlayer .sample-mode-shift-row #sampleModeSelect{max-width:none!important;flex:initial!important}
-#samplePlayer .sample-mode-shift-row #sampleShiftToggle[aria-pressed="true"]{color:#b9a1d0!important;border-color:#756487!important;background:linear-gradient(#302b37,#1b1922)!important;box-shadow:inset 0 1px 6px #0d0b12,0 0 4px #765c8a55!important}
-#samplePlayer .sample-mode-shift-row button:focus-visible{outline:2px solid #b9a1d0;outline-offset:2px}
+#samplePlayer .sample-buttons{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;margin:2px 0 0!important;align-items:center!important}#samplePlayer .sample-title{margin:2px 0 3px!important}#samplePlayer .wave-edit-tools{margin-top:7px!important}
+#samplePlayer .sample-buttons > button{box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:32px!important;margin:0!important;padding:0 5px!important;background:linear-gradient(#292b2b,#101514)!important;border:1px solid #45433c!important;border-radius:3px!important;box-shadow:inset 0 2px 5px #070909!important;color:#c4a573!important;font:600 clamp(10px,2.5vw,12px) system-ui!important;letter-spacing:.04em!important;white-space:nowrap!important;cursor:pointer}
+#samplePlayer .sample-buttons #sampleModeSelect{max-width:none!important;flex:initial!important}
+#samplePlayer .sample-buttons #sampleShiftToggle[aria-pressed="true"]{color:#b9a1d0!important;border-color:#756487!important;background:linear-gradient(#302b37,#1b1922)!important;box-shadow:inset 0 1px 6px #0d0b12,0 0 4px #765c8a55!important}
+#samplePlayer .sample-buttons button:focus-visible{outline:2px solid #b9a1d0;outline-offset:2px}
 </style>
 <script id="sample-shift-mode-row-script">(function(){
  const track=document.querySelector('#samplePlayer .sample-track');
@@ -2167,19 +2167,23 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
  if(!track||!mode||!edit)return;
  const row=document.createElement('div');row.className='sample-mode-shift-row';
  const shift=document.createElement('button');shift.type='button';shift.id='sampleShiftToggle';shift.textContent='SHIFT';shift.setAttribute('aria-pressed','false');
- edit.insertAdjacentElement('beforebegin',row);row.append(mode,shift);
- // Arrange the sample header and routing controls without recreating their listeners.
+ // Keep routing above the sample label, followed immediately by four controls.
  const title=track.querySelector('.sample-title');
  const routing=track.querySelector('.sample-routing');
  const imports=track.querySelector('.sample-buttons');
  if(title&&routing&&imports){
-   track.insertBefore(title,imports);
-   title.insertAdjacentElement('afterend',routing);
-   routing.insertAdjacentElement('afterend',imports);
-   imports.insertAdjacentElement('afterend',row);
+   track.insertBefore(routing,title);
+   routing.insertAdjacentElement('afterend',title);
+   title.insertAdjacentElement('afterend',imports);
+   imports.append(mode,shift);
  }
-
  shift.addEventListener('click',()=>{const active=shift.getAttribute('aria-pressed')!=='true';shift.setAttribute('aria-pressed',String(active));window.soundsculptorShift=active;window.dispatchEvent(new CustomEvent('soundsculptor-shift-change',{detail:{active}}));});
  window.soundsculptorShift=false;
 })();</script>
-</body></html>
+<style id="sampler-four-button-final">
+#samplePlayer .sample-track .sample-buttons{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;margin:2px 0 0!important}
+#samplePlayer .sample-track .sample-buttons>button{width:100%!important;min-width:0!important;max-width:none!important;height:30px!important;margin:0!important;padding:0 2px!important;display:flex!important;justify-content:center!important;align-items:center!important;box-sizing:border-box!important;background:linear-gradient(#292b2b,#101514)!important;border:1px solid #45433c!important;border-radius:3px!important;color:#c4a573!important;font:600 clamp(9px,2.2vw,11px) system-ui!important;letter-spacing:0!important;white-space:nowrap!important}
+#samplePlayer .sample-track .sample-buttons #sampleShiftToggle[aria-pressed="true"]{color:#b9a1d0!important;border-color:#756487!important;background:linear-gradient(#302b37,#1b1922)!important;box-shadow:inset 0 1px 6px #0d0b12,0 0 4px #765c8a55!important}
+#samplePlayer .sample-track .sample-title{margin:3px 0 3px!important}
+#samplePlayer .sample-track .wave-edit-tools{margin-top:7px!important}
+</style></body></html>
