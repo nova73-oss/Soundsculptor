@@ -2117,7 +2117,7 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
   const track=document.querySelector('#samplePlayer .sample-track');
   const title=track?.querySelector('.sample-title');
   const edit=track?.querySelector('.wave-edit-tools');
-  if(title && edit && title.nextElementSibling!==edit) edit.before(title);
+  // The dedicated SAMPLE/GRAIN and SHIFT row now owns the final header layout.
   const mode=track?.querySelector('#sampleModeSelect');// SAMPLE/GRAIN is positioned in the dedicated mode row.
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',placeSampleTitle);
@@ -2168,6 +2168,17 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
  const row=document.createElement('div');row.className='sample-mode-shift-row';
  const shift=document.createElement('button');shift.type='button';shift.id='sampleShiftToggle';shift.textContent='SHIFT';shift.setAttribute('aria-pressed','false');
  edit.insertAdjacentElement('beforebegin',row);row.append(mode,shift);
+ // Arrange the sample header and routing controls without recreating their listeners.
+ const title=track.querySelector('.sample-title');
+ const routing=track.querySelector('.sample-routing');
+ const imports=track.querySelector('.sample-buttons');
+ if(title&&routing&&imports){
+   track.insertBefore(title,imports);
+   title.insertAdjacentElement('afterend',routing);
+   routing.insertAdjacentElement('afterend',imports);
+   imports.insertAdjacentElement('afterend',row);
+ }
+
  shift.addEventListener('click',()=>{const active=shift.getAttribute('aria-pressed')!=='true';shift.setAttribute('aria-pressed',String(active));window.soundsculptorShift=active;window.dispatchEvent(new CustomEvent('soundsculptor-shift-change',{detail:{active}}));});
  window.soundsculptorShift=false;
 })();</script>
