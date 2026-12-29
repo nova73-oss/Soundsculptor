@@ -1567,8 +1567,19 @@ eqPanel.innerHTML='<div class="eq-header-row"><div class="eq-heading">10 BAND EQ
 const eqRow=eqPanel.querySelector('.eq-bands'),eqFilters=[];
   const lfoEqRoutes=[new Set(),new Set()];let eqRouteEditing=-1;
   const eqModEnabled=[false,false];
+    // Wheel EQ gestures are additive and never overwrite the ten base faders.
+    const wheelEq={mode:'EQ',position:0,started:performance.now(),from:4,to:4,next:0,spark:[],last:0};
+    window.addEventListener('soundsculptor-wheel-eq',e=>{const d=e.detail||{};wheelEq.mode=['EQ','LOW','MID','HIGH','SWEEP','RANDOM','SPARKLE'].includes(d.mode)?d.mode:'EQ';wheelEq.position=Math.max(-1,Math.min(1,Number(d.position)||0));if(wheelEq.mode==='EQ')wheelEq.spark=[];if(ctx)updateEqModulation(ctx.currentTime);});
+    const eqClamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+    function wheelEqDeltas(t){const out=Array(10).fill(0),mode=wheelEq.mode,p=wheelEq.position,now=performance.now(),depth=Math.abs(p)*9;if(mode==='EQ'||!p)return out;
+      if(['LOW','MID','HIGH'].includes(mode)){const center={LOW:1.4,MID:4.5,HIGH:7.8}[mode];return out.map((_,i)=>p*10*Math.exp(-.5*Math.pow((i-center)/1.55,2)));}
+      if(mode==='SWEEP'){const center=4.5+4.5*Math.sin(now*.0018);return out.map((_,i)=>Math.sign(p)*depth*Math.exp(-.5*Math.pow((i-center)/1.25,2)));}
+      if(mode==='RANDOM'){if(now>=wheelEq.next){wheelEq.from=wheelEq.to;wheelEq.to=Math.random()*9;wheelEq.started=now;wheelEq.next=now+1100;}const x=eqClamp((now-wheelEq.started)/1100,0,1),smooth=x*x*(3-2*x),center=wheelEq.from+(wheelEq.to-wheelEq.from)*smooth;return out.map((_,i)=>Math.sign(p)*depth*Math.exp(-.5*Math.pow((i-center)/1.15,2)));}
+      if(mode==='SPARKLE'){if(now-wheelEq.last>135){wheelEq.last=now;wheelEq.spark.push({band:Math.floor(Math.random()*10),time:now});}wheelEq.spark=wheelEq.spark.filter(x=>now-x.time<420);for(const x of wheelEq.spark)out[x.band]+=Math.sign(p)*depth*(1-(now-x.time)/420);}
+      return out;
+    }
   function updateEqRouteLeds(){eqRow.querySelectorAll('.eq-band').forEach((cell,i)=>{const led=cell.querySelector('.eq-mod-led');if(!led)return;const a=eqModEnabled[0]&&lfoEqRoutes[0].has(i),b=eqModEnabled[1]&&lfoEqRoutes[1].has(i);led.classList.toggle('lit',a||b);led.classList.toggle('both',a&&b);led.title=(a?'A LFO ':'')+(b?'B LFO':'')||'Not modulated';});}
-  function updateEqModulation(t){if(!ctx||!eqFilters.length)return;const factors=lfoChainFactors(t);const waves=speedLfos.map((l,i)=>speedLfoWave(l,t)*l.depth*factors[i]);const cells=[...eqRow.children];const targets=cells.map((cell,i)=>{let delta=0,active=false;for(let j=0;j<2;j++)if(eqModEnabled[j]&&lfoEqRoutes[j].has(i)){active=true;delta+=waves[j]*12;}const base=Number(cell.querySelector('input').value);const target=Math.max(-24,Math.min(24,base+delta));const line=cell.querySelector('.eq-live-line');if(line){line.classList.toggle('active',active);line.style.top=(6+(1-(Math.max(-12,Math.min(12,target))+12)/24)*92)+'px';line.title=target.toFixed(1)+' dB';}return target;});for(const chain of eqFilters)chain.forEach((node,i)=>node.gain.setTargetAtTime(targets[i],t,.015));}
+  function updateEqModulation(t){if(!ctx||!eqFilters.length)return;const factors=lfoChainFactors(t);const waves=speedLfos.map((l,i)=>speedLfoWave(l,t)*l.depth*factors[i]);const cells=[...eqRow.children],wheelDeltas=wheelEqDeltas(t);const targets=cells.map((cell,i)=>{let delta=wheelDeltas[i],active=Math.abs(delta)>0.01;for(let j=0;j<2;j++)if(eqModEnabled[j]&&lfoEqRoutes[j].has(i)){active=true;delta+=waves[j]*12;}const base=Number(cell.querySelector('input').value);const target=Math.max(-24,Math.min(24,base+delta));const line=cell.querySelector('.eq-live-line');if(line){line.classList.toggle('active',active);line.style.top=(6+(1-(Math.max(-12,Math.min(12,target))+12)/24)*92)+'px';line.title=target.toFixed(1)+' dB';}return target;});for(const chain of eqFilters)chain.forEach((node,i)=>node.gain.setTargetAtTime(targets[i],t,.015));}
 for(const f of eqFrequencies){const cell=document.createElement('label');cell.className='eq-band';const display=f>=1000?(f/1000)+'k':String(f);
  cell.innerHTML='<span class="eq-db">0</span><input type="range" min="-12" max="12" step="1" value="0" aria-label="'+f+' hertz equalizer" orient="vertical"><span class="eq-freq">'+display+'</span><button type="button" class="eq-mod-led" aria-label="Assign '+display+' EQ band to selected LFO" title="Select an LFO EQ route, then tap"></button>';
  const input=cell.querySelector('input'),value=cell.querySelector('.eq-db');const wrap=document.createElement('span');wrap.className='eq-fader-wrap';input.before(wrap);wrap.append(input);const liveLine=document.createElement('span');liveLine.className='eq-live-line';liveLine.setAttribute('aria-hidden','true');wrap.append(liveLine);input.addEventListener('input',()=>{input.style.setProperty('--eq-fill',((Number(input.value)+12)/24*100)+'%');value.textContent=Number(input.value)>0?'+'+input.value:input.value;if(ctx)updateEqModulation(ctx.currentTime);});cell.querySelector('.eq-mod-led').addEventListener('click',e=>{e.preventDefault();if(eqRouteEditing<0)return;const set=lfoEqRoutes[eqRouteEditing],index=eqFrequencies.indexOf(f);if(set.has(index))set.delete(index);else set.add(index);updateEqRouteLeds();if(ctx)updateEqModulation(ctx.currentTime);});eqRow.append(cell);
@@ -2411,7 +2422,8 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
  function emit(){
   const now=performance.now();swells=swells.filter(x=>now-x.t<1600);
   let gain=1;
-  if(ampMode==='AMP')gain=position<0?1+position:1+position*.5;
+  if(pageIndex===1)gain=1;
+    else if(ampMode==='AMP')gain=position<0?1+position:1+position*.5;
   else if(ampMode){
    let db=0;
    const p=Math.max(0,Math.min(1,(position+1)/2));
@@ -2427,7 +2439,8 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
    gain=Math.pow(10,Math.max(-42,Math.min(9,db))/20);
   }
   gain=Math.max(0,Math.min(1.5,gain));
-  window.soundPerformanceGain=gain;
+  window.dispatchEvent(new CustomEvent('soundsculptor-wheel-eq',{detail:{mode:pageIndex===1?eqMode:'EQ',position:pageIndex===1?position:0}}));
+    window.soundPerformanceGain=gain;
   window.dispatchEvent(new CustomEvent('soundsculptor-performance',{detail:{gain,db:gain>0?20*Math.log10(gain):-90}}));
  }
  function bend(v){window.soundPitchBend=v;window.dispatchEvent(new CustomEvent('soundsculptor-pitch-bend',{detail:{semitones:v}}));}
@@ -2435,15 +2448,15 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
  const ampModes=document.createElement('div');ampModes.className='wheel-amp-modes';modes.insertAdjacentElement('afterend',ampModes);
  for(const name of ['AMP','CRESC','DIM','SWELL','EXP','TREM','PULSE']){
   const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.ampMode=name;b.setAttribute('aria-pressed','false');
-  b.addEventListener('click',()=>{ampMode=ampMode===name?null:name;dynamic=0;swells=[];activeRegion=null;
+  b.addEventListener('click',()=>{if(pageIndex===1){eqMode=eqModes[[...ampModes.children].indexOf(b)];showPage();emit();return;}ampMode=ampMode===name?null:name;dynamic=0;swells=[];activeRegion=null;
    for(const item of ampModes.children){const on=item.dataset.ampMode===ampMode;item.classList.toggle('active',on);item.setAttribute('aria-pressed',String(on));}emit();});
   ampModes.appendChild(b);
  }
    modes.appendChild(vibButton);
-   const pages=['AMP','EQ'];let pageIndex=0;
+   const pages=['AMP','EQ'];let pageIndex=0;const eqModes=['EQ','LOW','MID','HIGH','SWEEP','RANDOM','SPARKLE'];let eqMode='EQ';
    pageButton.setAttribute('aria-live','polite');/* Page name is displayed directly above the central rubber key. */
-   function showPage(){const amp=pageIndex===0;pageButton.querySelector('.page-current').textContent=pages[pageIndex];for(const button of ampModes.children){button.hidden=!amp;}ampModes.classList.toggle('page-reserved',!amp);pageButton.setAttribute('aria-label','Modulation page '+pages[pageIndex]+'. Press for next page');}
-   pageButton.addEventListener('click',()=>{pageIndex=(pageIndex+1)%pages.length;showPage();});showPage();
+   function showPage(){const amp=pageIndex===0;pageButton.querySelector('.page-current').textContent=pages[pageIndex];for(const [i,button] of [...ampModes.children].entries()){button.hidden=false;button.textContent=amp?['AMP','CRESC','DIM','SWELL','EXP','TREM','PULSE'][i]:eqModes[i];button.classList.toggle('active',amp?button.dataset.ampMode===ampMode:eqModes[i]===eqMode);button.setAttribute('aria-pressed',String(amp?button.dataset.ampMode===ampMode:eqModes[i]===eqMode));}ampModes.classList.remove('page-reserved');pageButton.setAttribute('aria-label','Modulation page '+pages[pageIndex]+'. Press for next page');}
+   pageButton.addEventListener('click',()=>{pageIndex=(pageIndex+1)%pages.length;showPage();emit();});showPage();
   for(const button of modes.querySelectorAll(':scope > button')){for(const node of [...button.childNodes]){if(node.nodeType===Node.TEXT_NODE&&node.textContent.trim()){const label=document.createElement('span');label.textContent=node.textContent.trim();button.replaceChild(label,node);}}}
    function move(e){const r=wheel.getBoundingClientRect();set((vibEnabled||unipolar)?Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)):((e.clientX-r.left)/r.width-.5)*2);}
  wheel.addEventListener('pointerdown',e=>{dragging=true;wheel.setPointerCapture(e.pointerId);move(e);});wheel.addEventListener('pointermove',e=>{if(dragging)move(e);});
@@ -2458,7 +2471,7 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
   const vibSemis=Math.sin(vibPhase)*depth*.75;
   bend((pitchEnabled?snapWheel(0):0)+vibSemis);
  }vibLast=t;
- const dt=Math.min(.1,(t-last)/1000);last=t;if((ampMode==='CRESC'||ampMode==='DIM')&&!(sliceFit&&activeRegion)&&Math.abs(position)>.01)dynamic=Math.max(-36,Math.min(9,dynamic+(ampMode==='CRESC'?1:-1)*Math.abs(position)*9*dt));if(ampMode&&ampMode!=='AMP'||swells.length||activeRegion)emit();requestAnimationFrame(tick);}emit();requestAnimationFrame(tick);
+ const dt=Math.min(.1,(t-last)/1000);last=t;if((ampMode==='CRESC'||ampMode==='DIM')&&!(sliceFit&&activeRegion)&&Math.abs(position)>.01)dynamic=Math.max(-36,Math.min(9,dynamic+(ampMode==='CRESC'?1:-1)*Math.abs(position)*9*dt));if(pageIndex===1||ampMode&&ampMode!=='AMP'||swells.length||activeRegion)emit();requestAnimationFrame(tick);}emit();requestAnimationFrame(tick);
 })();</script><style>
 #samplePlayer .sample-switch-row label{font-size:11px!important;font-weight:600!important;letter-spacing:0!important}
 #samplePlayer .sample-title{margin:6px 0 5px!important;text-align:left!important}
@@ -2828,7 +2841,7 @@ for(const id of ['tempo','step','patternLength']){const dial=document.getElement
 #samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton:active .page-rubber{background:radial-gradient(circle,#52768a,#243b4a);box-shadow:inset 0 3px 6px #101923}
 #samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton>span:last-child{grid-row:3!important;grid-column:1!important}
 #samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton>.page-current{grid-row:1!important;grid-column:1!important;color:#9bd9f6!important;font:700 10px system-ui!important;letter-spacing:.06em!important}
-#samplePlayer .sample-wheel-header .wheel-amp-modes button[hidden]{visibility:hidden!important;display:block!important;pointer-events:none!important}
+
 #samplePlayer .sample-wheel-header .wheel-amp-modes.page-reserved{min-height:32px}
 #samplePlayer .sample-wheel-header .performance-modes>#sliceFitToggle{padding-left:0!important}
 #samplePlayer .sample-wheel-header .performance-modes>#sliceFitToggle span:last-child{font-size:clamp(9px,1.8vw,12px)!important;white-space:nowrap!important}
