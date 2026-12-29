@@ -2381,7 +2381,7 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
   window.dispatchEvent(new CustomEvent('soundsculptor-performance',{detail:{gain,db:gain>0?20*Math.log10(gain):-90}}));
  }
  function bend(v){window.soundPitchBend=v;window.dispatchEvent(new CustomEvent('soundsculptor-pitch-bend',{detail:{semitones:v}}));}
- function set(v){position=Math.max(-1,Math.min(1,v));if(sliceFit&&activeRegion&&(ampMode==='SWELL'||ampMode==='CRESC'||ampMode==='DIM'))fitGesture=position;thumb.style.left=(vibEnabled||unipolar?0:41.5)+(unipolar?Math.max(0,position)*83:position*41.5)+'%';wheel.setAttribute('aria-valuenow',String(Math.round(position*100)));bend(!pitchEnabled?0:snapWheel(position*wheelSpan));emit();}
+ function set(v){position=Math.max(-1,Math.min(1,v));if(sliceFit&&activeRegion&&(ampMode==='SWELL'||ampMode==='CRESC'||ampMode==='DIM'))fitGesture=position;thumb.style.left=(unipolar?0:41.5)+(unipolar?Math.max(0,position)*83:position*41.5)+'%';wheel.setAttribute('aria-valuenow',String(Math.round(position*100)));bend(!pitchEnabled?0:snapWheel(position*wheelSpan));emit();}
  const ampModes=document.createElement('div');ampModes.className='wheel-amp-modes';modes.insertAdjacentElement('afterend',ampModes);
  for(const name of ['AMP','CRESC','DIM','SWELL','EXP','TREM','PULSE']){
   const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.ampMode=name;b.setAttribute('aria-pressed','false');
