@@ -2402,7 +2402,7 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
  const firstDynamic=modes.querySelector('[data-mode="CRESC/DIM"]');
  for(const btn of routeButtons)modes.insertBefore(btn,firstDynamic);
    // The central PAGE key changes the visible dynamics bank, not wheel pitch processing.
-   const pageButton=document.createElement('button');pageButton.type='button';pageButton.id='wheelPageButton';pageButton.setAttribute('aria-label','Change wheel modulation page');pageButton.innerHTML='<span class="page-rubber" aria-hidden="true"></span><span>PAGE</span>';
+   const pageButton=document.createElement('button');pageButton.type='button';pageButton.id='wheelPageButton';pageButton.setAttribute('aria-label','Change wheel modulation page');pageButton.innerHTML='<span class="page-current">AMP</span><span class="page-rubber" aria-hidden="true"></span><span>PAGE</span>';
    modes.insertBefore(pageButton,fit);
  const vibButton=document.createElement('button');vibButton.type='button';vibButton.id='wheelVibToggle';vibButton.innerHTML='<span class="performance-led"></span><span>VIB</span>';vibButton.setAttribute('aria-pressed','false');
  vibButton.addEventListener('click',()=>{vibEnabled=!vibEnabled;vibButton.classList.toggle('active',vibEnabled);vibButton.setAttribute('aria-pressed',String(vibEnabled));set(0);});
@@ -2440,9 +2440,9 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
   ampModes.appendChild(b);
  }
    modes.appendChild(vibButton);
-   const pages=['AMP','SAMPLE','GRAIN','SHAPER','FX'];let pageIndex=0;
-   const pageCaption=document.createElement('div');pageCaption.className='wheel-page-caption';pageCaption.setAttribute('aria-live','polite');ampModes.before(pageCaption);
-   function showPage(){const amp=pageIndex===0;pageCaption.textContent=pages[pageIndex]+'  '+(pageIndex+1)+'/'+pages.length;for(const button of ampModes.children){button.hidden=!amp;}ampModes.classList.toggle('page-reserved',!amp);pageButton.setAttribute('aria-label','Modulation page '+pages[pageIndex]+'. Press for next page');}
+   const pages=['AMP','EQ'];let pageIndex=0;
+   pageButton.setAttribute('aria-live','polite');/* Page name is displayed directly above the central rubber key. */
+   function showPage(){const amp=pageIndex===0;pageButton.querySelector('.page-current').textContent=pages[pageIndex];for(const button of ampModes.children){button.hidden=!amp;}ampModes.classList.toggle('page-reserved',!amp);pageButton.setAttribute('aria-label','Modulation page '+pages[pageIndex]+'. Press for next page');}
    pageButton.addEventListener('click',()=>{pageIndex=(pageIndex+1)%pages.length;showPage();});showPage();
   for(const button of modes.querySelectorAll(':scope > button')){for(const node of [...button.childNodes]){if(node.nodeType===Node.TEXT_NODE&&node.textContent.trim()){const label=document.createElement('span');label.textContent=node.textContent.trim();button.replaceChild(label,node);}}}
    function move(e){const r=wheel.getBoundingClientRect();set((vibEnabled||unipolar)?Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)):((e.clientX-r.left)/r.width-.5)*2);}
@@ -2823,11 +2823,11 @@ for(const id of ['tempo','step','patternLength']){const dial=document.getElement
 #samplePlayer .sample-wheel-header .performance-modes>button.active>.performance-led,#samplePlayer .sample-wheel-header .performance-modes>button[aria-pressed="true"]>.performance-led{background:#f1cd83!important;border-color:#f1cd83!important;opacity:1!important;box-shadow:0 0 4px 1px rgba(210,175,105,.35)!important}
 #samplePlayer .sample-wheel-header .performance-modes>button>span:not(.performance-led){grid-column:1!important;grid-row:2!important;align-self:start!important;color:inherit!important}
 #samplePlayer .sample-wheel-header .performance-modes>#wheelVibToggle{display:none!important}
-#samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton{grid-column:3!important;grid-row:1!important;color:#91b5c9!important}
-#samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton .page-rubber{display:block;grid-row:1;grid-column:1;align-self:center;justify-self:center;width:18px;height:18px;border-radius:50%;border:1px solid #4b6472;background:radial-gradient(circle at 35% 25%,#6c8795,#344b5b 55%,#182631);box-shadow:inset 0 2px 4px #111b25,0 1px 2px #090e12}
+#samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton{grid-column:3!important;grid-row:1!important;grid-template-rows:13px 22px auto!important;height:60px!important;color:#91b5c9!important}
+#samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton .page-rubber{display:block;grid-row:2;grid-column:1;align-self:center;justify-self:center;width:18px;height:18px;border-radius:50%;border:1px solid #4b6472;background:radial-gradient(circle at 35% 25%,#6c8795,#344b5b 55%,#182631);box-shadow:inset 0 2px 4px #111b25,0 1px 2px #090e12}
 #samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton:active .page-rubber{background:radial-gradient(circle,#52768a,#243b4a);box-shadow:inset 0 3px 6px #101923}
-#samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton>.performance-led{display:none!important}
-#samplePlayer .sample-wheel-header .wheel-page-caption{order:1;text-align:center;color:#9bd9f6;font:600 10px system-ui;letter-spacing:.09em;margin:0}
+#samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton>span:last-child{grid-row:3!important;grid-column:1!important}
+#samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton>.page-current{grid-row:1!important;grid-column:1!important;color:#9bd9f6!important;font:700 10px system-ui!important;letter-spacing:.06em!important}
 #samplePlayer .sample-wheel-header .wheel-amp-modes button[hidden]{visibility:hidden!important;display:block!important;pointer-events:none!important}
 #samplePlayer .sample-wheel-header .wheel-amp-modes.page-reserved{min-height:32px}
 #samplePlayer .sample-wheel-header .performance-modes>#sliceFitToggle{padding-left:0!important}
