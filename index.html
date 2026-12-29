@@ -2360,7 +2360,7 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
  const modes=document.createElement('div');modes.className='performance-modes';wheel.insertAdjacentElement('afterend',modes);
  const names=[['pitch','PITCH'],['cresc/dim','CRESC/DIM'],['swell','SWELL'],['exp','EXPRESSION']];let mode='PITCH',position=0,dragging=false,dynamic=0,swells=[],last=performance.now();
  let sliceFit=false,activeRegion=null,fitGesture=0;
- const fit=document.createElement('button');fit.type='button';fit.id='sliceFitToggle';fit.innerHTML='<span class="performance-led"></span>fit';fit.setAttribute('aria-pressed','false');fit.addEventListener('click',()=>{sliceFit=!sliceFit;fit.classList.toggle('active',sliceFit);fit.setAttribute('aria-pressed',String(sliceFit));activeRegion=null;fitGesture=0;emit();});modes.prepend(fit);
+ const fit=document.createElement('button');fit.type='button';fit.id='sliceFitToggle';fit.innerHTML='<span class="performance-led"></span><span>SLICE FIT</span>';fit.setAttribute('aria-pressed','false');fit.addEventListener('click',()=>{sliceFit=!sliceFit;fit.classList.toggle('active',sliceFit);fit.setAttribute('aria-pressed',String(sliceFit));activeRegion=null;fitGesture=0;emit();});modes.prepend(fit);
  window.addEventListener('soundsculptor-slice-start',e=>{const d=e.detail;if(!sliceFit)return;activeRegion={start:performance.now(),duration:Math.max(.02,d.duration)*1000};fitGesture=position;emit();});
  window.addEventListener('soundsculptor-slice-stop',()=>{activeRegion=null;emit();});
 
@@ -2407,7 +2407,7 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
  wheelSimple.innerHTML='<button type="button" id="wheelSemiToggle" aria-pressed="false"><span class="performance-led"></span><span id="wheelSemiLabel">FREE</span></button><button type="button" id="wheelSpanOnly">FREE +/-12 ▾</button>';
  presetBar.appendChild(wheelSimple);
  const semiToggle=wheelSimple.querySelector('#wheelSemiToggle');const spanOnly=wheelSimple.querySelector('#wheelSpanOnly');
- semiToggle.addEventListener('click',()=>{wheelSemi=!wheelSemi;semiToggle.setAttribute('aria-pressed',String(wheelSemi));semiToggle.classList.toggle('active',wheelSemi);semiToggle.querySelector('#wheelSemiLabel').textContent='SEMI';set(position);});
+ semiToggle.addEventListener('click',()=>{wheelSemi=!wheelSemi;semiToggle.setAttribute('aria-pressed',String(wheelSemi));semiToggle.classList.toggle('active',wheelSemi);semiToggle.querySelector('#wheelSemiLabel').textContent=wheelSemi?'SEMI':'FREE';set(position);});
  spanOnly.addEventListener('click',()=>spanOpen.click());
  spanPresets.forEach(([name],i)=>{spanOverlay.querySelectorAll('.wheel-preset-list button')[i].addEventListener('click',()=>{spanOnly.textContent=name+' ▾';});});
 
@@ -2436,7 +2436,7 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
  const firstDynamic=modes.querySelector('[data-mode="CRESC/DIM"]');
  for(const btn of routeButtons)modes.insertBefore(btn,firstDynamic);
  // Semitone snapping stays available through the span/preset settings, without a separate LED.
- semiToggle.querySelector('#wheelSemiLabel').textContent='SEMI';modes.appendChild(semiToggle);
+ semiToggle.remove();
  const vibButton=document.createElement('button');vibButton.type='button';vibButton.id='wheelVibToggle';vibButton.innerHTML='<span class="performance-led"></span><span>VIB</span>';vibButton.setAttribute('aria-pressed','false');
  vibButton.addEventListener('click',()=>{vibEnabled=!vibEnabled;vibButton.classList.toggle('active',vibEnabled);vibButton.setAttribute('aria-pressed',String(vibEnabled));set(0);});
  const dyn=modes.querySelector('[data-mode="CRESC/DIM"]');modes.appendChild(vibButton);
@@ -2775,7 +2775,7 @@ for(const id of ['tempo','step','patternLength']){const dial=document.getElement
  if(!track||!title||!wheel||!presets||!leds)return;
  // Move original nodes, not clones: existing touch, LED and preset handlers remain attached.
  const header=document.createElement('div');header.className='sample-wheel-header';
- title.insertAdjacentElement('afterend',header);header.append(presets,wheel,leds);if(ampModes)header.append(ampModes);
+ title.insertAdjacentElement('afterend',header);header.append(presets);if(ampModes)header.append(ampModes);header.append(wheel,leds);
  // Keep internal audio references valid but remove the ROUTING and RING controls from the UI.
  const routing=track.querySelector('.sample-routing');
  if(routing){const storage=document.createElement('div');storage.id='sampleLegacyAudioCompatibility';storage.hidden=true;
@@ -2836,14 +2836,13 @@ for(const id of ['tempo','step','patternLength']){const dial=document.getElement
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',finish);else finish();
 })();
 </script>
-<style id="wheel-led-row-clean">
-#samplePlayer .sample-wheel-header .performance-modes{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row!important;align-items:start!important;gap:0!important;margin:1px 0 0!important;padding:0!important}
-#samplePlayer .sample-wheel-header .performance-modes>button{display:grid!important;grid-column:auto!important;grid-row:auto!important;position:static!important;width:100%!important;min-width:0!important;height:53px!important;min-height:53px!important;padding:3px 0!important;margin:0!important;grid-template-rows:16px auto!important;justify-items:center!important;align-items:start!important;gap:4px!important;background:none!important;border:0!important;box-shadow:none!important;--led-color:#a88a56!important;color:#bda477!important;font:650 clamp(10px,2vw,13px)/1.1 system-ui!important}
-#samplePlayer .sample-wheel-header .performance-modes>button .performance-led{display:block!important;position:static!important;width:12px!important;height:12px!important;min-width:12px!important;border-radius:50%!important;border:1px solid #8d754e!important;background:#8d754e!important;opacity:.65!important;box-shadow:0 0 3px #8d754e!important;grid-row:1!important;grid-column:1!important}
-#samplePlayer .sample-wheel-header .performance-modes>button.active .performance-led,#samplePlayer .sample-wheel-header .performance-modes>button[aria-pressed="true"] .performance-led{background:#f1cd83!important;border-color:#f1cd83!important;opacity:1!important;box-shadow:0 0 11px 3px rgba(241,205,131,.7)!important}
-#samplePlayer .sample-wheel-header .performance-modes>#wheelVibToggle{display:none!important}
-#samplePlayer .sample-wheel-header .performance-modes>#wheelSemiToggle{display:grid!important;grid-column:5!important;grid-row:1!important}
-#samplePlayer .sample-wheel-header .performance-modes>#wheelSemiToggle #wheelSemiLabel{grid-row:2!important;grid-column:1!important}
-#samplePlayer .sample-wheel-header .wheel-amp-modes{margin:-3px 0 4px!important;padding:0!important}
+<style id="wheel-layout-final-order">
+#samplePlayer .sample-wheel-header{gap:2px!important}
+#samplePlayer .sample-wheel-header .wheel-amp-modes{order:1!important;margin:1px 0 1px!important;grid-template-columns:repeat(7,minmax(0,1fr))!important}
+#samplePlayer .sample-wheel-header #wheelPresetBar{order:0!important}
+#samplePlayer .sample-wheel-header #soundPitchWheel{order:2!important}
+#samplePlayer .sample-wheel-header .performance-modes{order:3!important;grid-template-columns:repeat(5,minmax(0,1fr))!important}
+#samplePlayer .sample-wheel-header .performance-modes>#sliceFitToggle{padding-left:0!important}
+#samplePlayer .sample-wheel-header .performance-modes>#sliceFitToggle span:last-child{font-size:clamp(9px,1.8vw,12px)!important;white-space:nowrap!important}
 </style>
 </body></html>
