@@ -1254,11 +1254,11 @@ function notifySlice(index){window.dispatchEvent(new CustomEvent('soundsculptor-
  function restartSliceClock(){sliceBeatTarget=performance.now()}
  function resetSampler(keepBuffer=true){trimSnapEdges=null;setFrozenEdges=null;
   stopShuffle();stopSample();if(playing)cleanupPlayback();
-  resetSpeedLfos();sample.start=0;sample.end=sample.buffer?.duration||0;sample.loop=true;sample.speed=1;sample.reverse=false;sample.reverseBuffer=null;sample.route='DIRECT';sample.retrigger='FREE';sample.mute=false;sample.dual=false;sample.dualOffset=0;sample.dualEnd=1;sample.loopB=false;sample.dualMix=.5;sample.dualSpeed=1;sample.zoom=1;sample.slices=0;sample.activeSlice=null;sample.amp={attack:.005,decay:.1,sustain:1,release:.02};
+  resetSpeedLfos();sample.start=0;sample.end=sample.buffer?.duration||0;sample.loop=true;sample.speed=1;sample.reverse=false;sample.reverseB=false;sample.flipMode=0;sample.reverseBuffer=null;sample.route='DIRECT';sample.retrigger='FREE';sample.mute=false;sample.dual=false;sample.dualOffset=0;sample.dualEnd=1;sample.loopB=false;sample.dualMix=.5;sample.dualSpeed=1;sample.zoom=1;sample.slices=0;sample.activeSlice=null;sample.amp={attack:.005,decay:.1,sustain:1,release:.02};
   freeSlices=false;autoSlice=false;autoResolution=0;transientMarkers=null;positionSnapEdges=null;sliceCache=null;shuffleOrder=[];selectedSlice=0;sliceSyncMode=0;slicePitches.fill(0);notifySlice(-1);
   for(const [id,value] of [['sampleRoute','DIRECT'],['sampleRetrigger','FREE']])$(id).value=value;
   for(const [id,checked] of [['sampleLoop',false],['sampleReverse',false],['sampleSnap',false],['dualSemi',false],['dualSample',false],['sampleShuffle',false],['sampleRing',false]])$(id).checked=checked;
-  $('sampleMute').classList.remove('active');
+  setFlipMode(0);$('sampleMute').classList.remove('active');
   for(const id of ['sampleStart','sampleEnd','samplePosition','sampleZoom','sampleSpeed','dualOffset','dualMix','dualSpeed','sliceModeDial','autoRes'])$(id)?.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));
   $('sampleAmpDials').querySelectorAll('.sample-knob').forEach(el=>el.dispatchEvent(new MouseEvent('dblclick',{bubbles:true})));
   if(window.resetSliceMode)window.resetSliceMode();if(window.resetAutoResolution)window.resetAutoResolution();
@@ -1511,7 +1511,7 @@ const dualMixNode=ctx.createGain(),voiceA=ctx.createGain();
 voiceA.gain.value=sample.dual?(xfade.enabled?1:Math.cos(sample.dualMix*Math.PI/2)):1;
 src.connect(voiceA);const eqA=makeSampleEqChain();if(eqA){voiceA.connect(eqA[0]);eqA[eqA.length-1].connect(dualMixNode);}else voiceA.connect(dualMixNode);sample.lfoVoiceA=voiceA;xfadeA=voiceA;
 let second=null;
-if(sample.dual){second=ctx.createBufferSource();second.buffer=sample.reverseB?sample.reverseBuffer:sample.buffer;second.loop=sample.loopB;second.loopStart=sample.reverseB?Math.max(0,raw.duration-bEndAbsolute()*raw.duration):sample.dualOffset*raw.duration;second.loopEnd=sample.reverseB?Math.max(second.loopStart+.0001,raw.duration-sample.dualOffset*raw.duration):Math.max(second.loopStart+.0001,bEndAbsolute()*raw.duration);second.playbackRate.value=src.playbackRate.value*sample.dualSpeed;
+if(sample.dual){second=ctx.createBufferSource();second.buffer=sample.reverseB?sample.reverseBuffer:sample.buffer;second.loop=sample.loopB;second.loopStart=sample.reverseB?Math.max(0,d-bEndAbsolute()*d):sample.dualOffset*d;second.loopEnd=sample.reverseB?Math.max(second.loopStart+.0001,d-sample.dualOffset*d):Math.max(second.loopStart+.0001,bEndAbsolute()*d);second.playbackRate.value=src.playbackRate.value*sample.dualSpeed;
 const voiceB=ctx.createGain();voiceB.gain.value=xfade.enabled?0:Math.sin(sample.dualMix*Math.PI/2);second.connect(voiceB);xfadeB=voiceB;const eqB=makeSampleEqChain();if(eqB){voiceB.connect(eqB[0]);eqB[eqB.length-1].connect(dualMixNode);}else voiceB.connect(dualMixNode);sample.lfoVoiceB=voiceB;}
 let signal=connectMixTone(dualMixNode,ctx);
 if($('sampleRing').checked){const carrier=ctx.createOscillator(),ring=ctx.createGain();carrier.type='sine';carrier.frequency.value=(window.soundOscAFrequency?window.soundOscAFrequency():110);ring.gain.value=0;carrier.connect(ring.gain);signal.connect(ring);signal=ring;carrier.start(when);sample.ringOsc=carrier;sample.ringGain=ring}
@@ -1948,9 +1948,9 @@ sampleDial('sampleZoom',0,v=>{fixedWaveCenter=sample.buffer?wavePlayhead():null;
     src.connect(voiceA).connect(dualBus);
     let voiceB=null;
     if(sample.dual){
-     voiceB=offline.createBufferSource();voiceB.buffer=b;voiceB.playbackRate.value=rate*sample.dualSpeed;
+     voiceB=offline.createBufferSource();voiceB.buffer=source;voiceB.playbackRate.value=rate*sample.dualSpeed;
      // Wrap the offset head inside the selected sample region for the full render duration.
-     voiceB.loop=true;voiceB.loopStart=0;voiceB.loopEnd=b.duration;
+     voiceB.loop=true;voiceB.loopStart=sample.dualOffset*source.duration;voiceB.loopEnd=bEndAbsolute()*source.duration;
      const bGain=offline.createGain();bGain.gain.value=Math.sin(sample.dualMix*Math.PI/2);
        if(xfade.enabled){const steps=Math.max(32,Math.min(2048,Math.ceil(seconds*100)));for(let i=0;i<=steps;i++){const t=i/steps*seconds;const p=clamp01(t/Math.max(.001,seconds));const weights=fadeWeights(p);voiceA.gain.setValueAtTime(weights[0],t);bGain.gain.setValueAtTime(weights[1],t);}}
      voiceB.connect(bGain).connect(dualBus);
@@ -1977,7 +1977,7 @@ sampleDial('sampleZoom',0,v=>{fixedWaveCenter=sample.buffer?wavePlayhead():null;
   }
   const level=offline.createGain();level.gain.value=sample.mute?0:sample.level;
   if(sample.route==='BOTH'){const direct=offline.createGain();direct.gain.value=1;envelope.connect(direct).connect(level)}
-  node.connect(level).connect(offline.destination);src.start(0);src.stop(seconds);if(voiceB){voiceB.start(0,Math.min(b.duration-.00001,sample.dualOffset*b.duration));voiceB.stop(seconds)}
+  node.connect(level).connect(offline.destination);src.start(0);src.stop(seconds);if(voiceB){voiceB.start(0,Math.min(source.duration-.00001,sample.reverseB?bEndAbsolute()*source.duration-.00001:sample.dualOffset*source.duration));voiceB.stop(seconds)}
   return await offline.startRendering();
  }
  function renderTrimWav(buffer){
@@ -2001,7 +2001,7 @@ sampleDial('sampleZoom',0,v=>{fixedWaveCenter=sample.buffer?wavePlayhead():null;
   }
   if(document.getElementById('sampleABMerge'))document.getElementById('sampleABMerge').dataset.mergePending='';
   stopSample();sample.buffer=result;transientMarkers=null;positionSnapEdges=null;sample.reverseBuffer=null;sample.start=0;sample.end=result.duration;sample.zoom=1;sample.speed=1;sample.reverse=false;sample.slices=0;freeSlices=false;autoSlice=false;window.resetAutoResolution?.();sliceCache=null;sample.route='DIRECT';sample.amp={attack:.001,decay:.001,sustain:1,release:.001};
-  $('sampleReverse').checked=false;$('sampleRoute').value='DIRECT';$('sampleRing').checked=false;$('dualSample').checked=false;sample.dual=false;setDualOffset(0);setDualMix(1);window.resetSliceMode?.();dialVisual('sampleSpeed',.5);$('sampleSpeedValue').textContent='1.00x';dialVisual('sampleZoom',0);$('sampleZoomValue').textContent='1.0×';
+  setFlipMode(0);$('sampleRoute').value='DIRECT';$('sampleRing').checked=false;$('dualSample').checked=false;sample.dual=false;setDualOffset(0);setDualMix(1);window.resetSliceMode?.();dialVisual('sampleSpeed',.5);$('sampleSpeedValue').textContent='1.00x';dialVisual('sampleZoom',0);$('sampleZoomValue').textContent='1.0×';
   updateTrim('start',0);updateTrim('end',1);$('sampleName').textContent='Rendered sample';status('Processed sample replaced ('+result.duration.toFixed(2)+' s)');
  }catch(e){alert('Render failed: '+e.message);status('Render failed')}});
   // Standalone uncompressed ZIP writer for individual WAV regions, no network libraries.
@@ -2053,7 +2053,13 @@ sampleDial('sampleZoom',0,v=>{fixedWaveCenter=sample.buffer?wavePlayhead():null;
   }catch(e){alert('ADD failed: '+e.message);status('ADD failed');}});
   const flipInput=$('sampleReverse'),flipLabel=flipInput.closest('label');
 function setFlipMode(mode,retrigger=false){sample.flipMode=mode;sample.reverse=mode===1||mode===2;sample.reverseB=mode===1||mode===3;flipInput.checked=mode!==0;flipLabel.lastChild.textContent=' '+['FLIP','FLIP','FLIP A','FLIP B'][mode];if(retrigger&&sample.source)playSample(ctx.currentTime+.02);}
-flipLabel.addEventListener('click',e=>{e.preventDefault();setFlipMode(((sample.flipMode||0)+1)%4,true);});
+// Delegate to the current transport label: the original label is relocated later.
+  document.getElementById('samplePlayer').addEventListener('click',e=>{
+    const label=e.target.closest('label');
+    if(!label||!label.contains(flipInput))return;
+    e.preventDefault();
+    setFlipMode(((sample.flipMode||0)+1)%4,true);
+  });
 setFlipMode(0);
 $('sampleWave').addEventListener('pointerdown',e=>{if(!sample.buffer)return;const r=e.currentTarget.getBoundingClientRect(),v=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),t=(waveViewStart()+v*sample.buffer.duration/sample.zoom);const edges=regionEdges();if(edges&&edges.length>1){let idx=0;for(let j=0;j<edges.length-1;j++)if(t>=edges[j])idx=j;selectedSlice=Math.min(edges.length-2,idx);updateSliceDials()}const which=Math.abs(t-sample.start)<Math.abs(t-sample.end)?'start':'end';e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.dataset.drag=which;updateTrim(which,t/sample.buffer.duration)});$('sampleWave').addEventListener('pointermove',e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId)||!sample.buffer)return;const r=e.currentTarget.getBoundingClientRect();updateTrim(e.currentTarget.dataset.drag,(waveViewStart()+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*sample.buffer.duration/sample.zoom)/sample.buffer.duration)});
 $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)return;if($('sampleShuffle').checked){if(!startShuffle())status('Select a SLICE mode to shuffle')}else{stopShuffle();if(!startOrderedSlices())playSample(ctx.currentTime+.01)}});window.soundsculptorSampleTransport={start(){if(!sample.buffer){status('Import a WAV first');return false;}if(playing)cleanupPlayback();startPlayback();return playing;},stop(){stopShuffle();cleanupPlayback();status('Sample stopped');},hasSample(){return !!sample.buffer;}};$('samplePlay').onclick=()=>{if(!sample.buffer)return;if(playing){cleanupPlayback();status('Sample stopped')}else startPlayback()};$('sampleMute').onclick=()=>{sample.mute=!sample.mute;$('sampleMute').classList.toggle('active',sample.mute);if(sample.gain)sample.gain.gain.value=sample.mute?0:sample.level};$('sampleClear').onclick=()=>{stopShuffle();stopSample();sample.buffer=null;transientMarkers=null;positionSnapEdges=null;sample.reverseBuffer=null;$('sampleName').textContent='No WAV loaded';$('sampleStartTime').textContent='0.00 s';$('sampleEndTime').textContent='0.00 s';drawSample()};$('sampleLoop').onchange=e=>{sample.loop=e.target.checked;if(sample.source)playSample(ctx.currentTime+.02)};
