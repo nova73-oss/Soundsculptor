@@ -32,9 +32,6 @@
 #wheelPresetBar{display:block!important;width:100%!important}
 #wheelSettingsOpen,#wheelPresetBar>span,#wheelSpanOpen,#wheelPresetOpen{display:none!important}
 #wheelSimple{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;width:100%;gap:7px}
-#wheelSemiToggle{grid-column:2;justify-self:center;border:0;background:transparent;color:#bda477;display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer}
-#wheelSemiToggle .performance-led{display:inline-block;width:11px;height:11px;border-radius:50%;background:#273b2b;box-shadow:inset 0 0 2px #000}
-#wheelSemiToggle.active .performance-led{background:#69c77c;box-shadow:0 0 6px #69c77c}
 #wheelSpanOnly{grid-column:3;width:100%;height:30px;background:linear-gradient(#292b2b,#101514);color:#c4a573;border:1px solid #45433c;border-radius:3px;font-size:12px;cursor:pointer;text-align:center}
 .sample-render-actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important}
 .sample-render-actions button{min-width:0!important;padding-left:2px!important;padding-right:2px!important;font-size:clamp(9px,2.4vw,12px)!important}
@@ -2359,9 +2356,7 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
  const spanPresets=[['FREE +/-12',12],['SEMITONE +/-1',1],['2ND +/-2',2],['MIN 3RD +/-3',3],['MAJ 3RD +/-4',4],['4TH +/-5',5],['TRITONE +/-6',6],['5TH +/-7',7],['MIN 6TH +/-8',8],['MAJ 6TH +/-9',9],['MIN 7TH +/-10',10],['MAJ 7TH +/-11',11],['OCTAVE +/-12',12],['OCT + 5TH +/-19',19],['2 OCT +/-24',24],['3 OCT +/-36',36],['4 OCT +/-48',48],['EXTREME +/-60',60]];
  let wheelSpan=12;
 
- let wheelSemi=false;
- function snapWheel(semi){if(!wheelSemi)return semi;return Math.round(semi);}
- function unusedOldSnapWheel(semi){const pattern=wheelPresets[wheelPreset][1];if(!pattern)return semi;
+   function snapWheel(semi){const pattern=wheelPresets[wheelPreset][1];if(!pattern)return semi;
    if(pattern==='fine')return Math.round(Math.max(-1,Math.min(1,semi))*10)/10;
    if(pattern==='chromatic')return Math.round(semi);
    let best=0,dist=Infinity;
@@ -2381,14 +2376,7 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
  spanOverlay.addEventListener('click',e=>{if(e.target===spanOverlay)closeSpan();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!spanOverlay.hidden)closeSpan();});
  spanPresets.forEach(([name,value])=>{const btn=document.createElement('button');btn.type='button';btn.textContent=name;btn.addEventListener('click',()=>{wheelSpan=value;spanOpen.firstChild.textContent=name+' ';set(position);closeSpan();});spanOverlay.querySelector('.wheel-preset-list').appendChild(btn);});
- spanOpen.addEventListener('click',()=>{spanOverlay.hidden=false;spanOverlay.querySelector('.wheel-preset-close').focus();}); const wheelSimple=document.createElement('div');wheelSimple.id='wheelSimple';
- wheelSimple.innerHTML='<button type="button" id="wheelSemiToggle" aria-pressed="false"><span class="performance-led"></span><span id="wheelSemiLabel">FREE</span></button><button type="button" id="wheelSpanOnly">FREE +/-12 ▾</button>';
- presetBar.appendChild(wheelSimple);
- const semiToggle=wheelSimple.querySelector('#wheelSemiToggle');const spanOnly=wheelSimple.querySelector('#wheelSpanOnly');
- semiToggle.addEventListener('click',()=>{wheelSemi=!wheelSemi;semiToggle.setAttribute('aria-pressed',String(wheelSemi));semiToggle.classList.toggle('active',wheelSemi);semiToggle.querySelector('#wheelSemiLabel').textContent='SEMI';set(position);});
- spanOnly.addEventListener('click',()=>spanOpen.click());
- spanPresets.forEach(([name],i)=>{spanOverlay.querySelectorAll('.wheel-preset-list button')[i].addEventListener('click',()=>{spanOnly.textContent=name+' ▾';});});
-
+ spanOpen.addEventListener('click',()=>{spanOverlay.hidden=false;spanOverlay.querySelector('.wheel-preset-close').focus();});
  const overlay=document.createElement('div');overlay.id='wheelPresetOverlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Modulation wheel presets');overlay.hidden=true;
  overlay.innerHTML='<div class="wheel-preset-panel"><div class="wheel-preset-heading"><strong>MOD WHEEL PRESETS</strong><button type="button" class="wheel-preset-close" aria-label="Close">CLOSE</button></div><div class="wheel-preset-list"></div></div>';
  document.body.appendChild(overlay);
@@ -2413,8 +2401,9 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
  }
  const firstDynamic=modes.querySelector('[data-mode="CRESC/DIM"]');
  for(const btn of routeButtons)modes.insertBefore(btn,firstDynamic);
- // Semitone snapping stays available through the span/preset settings, without a separate LED.
- semiToggle.querySelector('#wheelSemiLabel').textContent='SEMI';modes.appendChild(semiToggle);
+   // The central PAGE key changes the visible dynamics bank, not wheel pitch processing.
+   const pageButton=document.createElement('button');pageButton.type='button';pageButton.id='wheelPageButton';pageButton.setAttribute('aria-label','Change wheel modulation page');pageButton.innerHTML='<span class="page-rubber" aria-hidden="true"></span><span>PAGE</span>';
+   modes.insertBefore(pageButton,fit);
  const vibButton=document.createElement('button');vibButton.type='button';vibButton.id='wheelVibToggle';vibButton.innerHTML='<span class="performance-led"></span><span>VIB</span>';vibButton.setAttribute('aria-pressed','false');
  vibButton.addEventListener('click',()=>{vibEnabled=!vibEnabled;vibButton.classList.toggle('active',vibEnabled);vibButton.setAttribute('aria-pressed',String(vibEnabled));set(0);});
  const dyn=modes.querySelector('[data-mode="CRESC/DIM"]');modes.appendChild(vibButton);
@@ -2450,8 +2439,12 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
    for(const item of ampModes.children){const on=item.dataset.ampMode===ampMode;item.classList.toggle('active',on);item.setAttribute('aria-pressed',String(on));}emit();});
   ampModes.appendChild(b);
  }
- modes.appendChild(vibButton);
-for(const button of modes.querySelectorAll(':scope > button')){for(const node of [...button.childNodes]){if(node.nodeType===Node.TEXT_NODE&&node.textContent.trim()){const label=document.createElement('span');label.textContent=node.textContent.trim();button.replaceChild(label,node);}}}
+   modes.appendChild(vibButton);
+   const pages=['AMP','SAMPLE','GRAIN','SHAPER','FX'];let pageIndex=0;
+   const pageCaption=document.createElement('div');pageCaption.className='wheel-page-caption';pageCaption.setAttribute('aria-live','polite');ampModes.before(pageCaption);
+   function showPage(){const amp=pageIndex===0;pageCaption.textContent=pages[pageIndex]+'  '+(pageIndex+1)+'/'+pages.length;for(const button of ampModes.children){button.hidden=!amp;}ampModes.classList.toggle('page-reserved',!amp);pageButton.setAttribute('aria-label','Modulation page '+pages[pageIndex]+'. Press for next page');}
+   pageButton.addEventListener('click',()=>{pageIndex=(pageIndex+1)%pages.length;showPage();});showPage();
+  for(const button of modes.querySelectorAll(':scope > button')){for(const node of [...button.childNodes]){if(node.nodeType===Node.TEXT_NODE&&node.textContent.trim()){const label=document.createElement('span');label.textContent=node.textContent.trim();button.replaceChild(label,node);}}}
    function move(e){const r=wheel.getBoundingClientRect();set((vibEnabled||unipolar)?Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)):((e.clientX-r.left)/r.width-.5)*2);}
  wheel.addEventListener('pointerdown',e=>{dragging=true;wheel.setPointerCapture(e.pointerId);move(e);});wheel.addEventListener('pointermove',e=>{if(dragging)move(e);});
  function release(){if(!dragging)return;dragging=false;if(ampMode==='SWELL'&&!(sliceFit&&activeRegion)&&Math.abs(position)>.05)swells.push({t:performance.now(),amount:position*18});if(springEnabled)set(0);}
@@ -2830,7 +2823,13 @@ for(const id of ['tempo','step','patternLength']){const dial=document.getElement
 #samplePlayer .sample-wheel-header .performance-modes>button.active>.performance-led,#samplePlayer .sample-wheel-header .performance-modes>button[aria-pressed="true"]>.performance-led{background:#f1cd83!important;border-color:#f1cd83!important;opacity:1!important;box-shadow:0 0 4px 1px rgba(210,175,105,.35)!important}
 #samplePlayer .sample-wheel-header .performance-modes>button>span:not(.performance-led){grid-column:1!important;grid-row:2!important;align-self:start!important;color:inherit!important}
 #samplePlayer .sample-wheel-header .performance-modes>#wheelVibToggle{display:none!important}
-#samplePlayer .sample-wheel-header .performance-modes>#wheelSemiToggle{display:grid!important;grid-column:5!important;grid-row:1!important}
+#samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton{grid-column:3!important;grid-row:1!important;color:#91b5c9!important}
+#samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton .page-rubber{display:block;grid-row:1;grid-column:1;align-self:center;justify-self:center;width:18px;height:18px;border-radius:50%;border:1px solid #4b6472;background:radial-gradient(circle at 35% 25%,#6c8795,#344b5b 55%,#182631);box-shadow:inset 0 2px 4px #111b25,0 1px 2px #090e12}
+#samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton:active .page-rubber{background:radial-gradient(circle,#52768a,#243b4a);box-shadow:inset 0 3px 6px #101923}
+#samplePlayer .sample-wheel-header .performance-modes>#wheelPageButton>.performance-led{display:none!important}
+#samplePlayer .sample-wheel-header .wheel-page-caption{order:1;text-align:center;color:#9bd9f6;font:600 10px system-ui;letter-spacing:.09em;margin:0}
+#samplePlayer .sample-wheel-header .wheel-amp-modes button[hidden]{visibility:hidden!important;display:block!important;pointer-events:none!important}
+#samplePlayer .sample-wheel-header .wheel-amp-modes.page-reserved{min-height:32px}
 #samplePlayer .sample-wheel-header .performance-modes>#sliceFitToggle{padding-left:0!important}
 #samplePlayer .sample-wheel-header .performance-modes>#sliceFitToggle span:last-child{font-size:clamp(9px,1.8vw,12px)!important;white-space:nowrap!important}
 </style>
