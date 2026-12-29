@@ -856,28 +856,6 @@
 #samplePlayer .capture-wave-host #waveSeqVelocityOverlay{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden;background:transparent!important}
 #samplePlayer .capture-wave-host .wave-seq-velocity{position:absolute;display:none;width:1px;min-width:1px;max-width:1px;transform:translateX(-.5px);pointer-events:none;background:rgba(235,240,237,.65);box-shadow:none;border:0}
 #samplePlayer .capture-wave-host .wave-seq-velocity.lane-b{background:rgba(224,139,66,.65)}
-</style><style id="wheel-led-layout-authoritative">
-#samplePlayer .sample-wheel-header #wheelPresetBar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;width:100%!important;margin:0!important}
-#samplePlayer .sample-wheel-header #wheelSpanOpen,#samplePlayer .sample-wheel-header #wheelPresetOpen{display:flex!important;grid-column:auto!important;grid-row:1!important;width:100%!important;max-width:none!important;min-width:0!important;height:28px!important}
-#samplePlayer .sample-wheel-header #wheelCenterControls,#samplePlayer .sample-wheel-header #wheelSimple,#samplePlayer .sample-wheel-header #wheelSpanOnly,#samplePlayer .sample-wheel-header #wheelPresetBar>span{display:none!important}
-#samplePlayer .sample-wheel-header .performance-modes{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:0!important;width:100%!important;margin:4px 0 8px!important;align-items:start!important;justify-items:stretch!important}
-#samplePlayer .sample-wheel-header .performance-modes>button{appearance:none!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:16px 32px!important;align-items:start!important;justify-items:center!important;align-content:start!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;max-width:none!important;min-height:56px!important;height:56px!important;margin:0!important;padding:4px 0!important;gap:3px!important;flex:none!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;font:650 clamp(8px,1.65vw,12px)/1.15 system-ui!important;letter-spacing:0!important;text-align:center!important;white-space:normal!important;cursor:pointer!important;--led-color:#8cc9e6;color:var(--led-color)!important}
-#samplePlayer .sample-wheel-header .performance-modes>button>.performance-led{display:block!important;position:static!important;grid-column:1!important;grid-row:1!important;justify-self:center!important;align-self:center!important;box-sizing:border-box!important;width:10px!important;height:10px!important;min-width:10px!important;min-height:10px!important;max-width:10px!important;max-height:10px!important;margin:0!important;padding:0!important;flex:none!important;border-radius:50%!important;background:color-mix(in srgb,var(--led-color) 22%,#151a17)!important;border:1px solid color-mix(in srgb,var(--led-color) 48%,#333)!important;box-shadow:none!important}
-#samplePlayer .sample-wheel-header .performance-modes>button.active>.performance-led{background:var(--led-color)!important;border-color:var(--led-color)!important;box-shadow:0 0 6px var(--led-color)!important}
-#samplePlayer .sample-wheel-header .performance-modes>button>span:not(.performance-led){display:block!important;grid-column:1!important;grid-row:2!important;align-self:start!important;justify-self:center!important;width:100%!important;margin:0!important;padding:0!important;font:inherit!important;line-height:1.15!important;text-align:center!important}
-#samplePlayer .sample-wheel-header .performance-modes>button>.wheel-two-line{line-height:1.15!important}
-#samplePlayer .sample-wheel-header .performance-modes>#wheelSpringToggle,#samplePlayer .sample-wheel-header .performance-modes>#wheelPolarityToggle,#samplePlayer .sample-wheel-header .performance-modes>#sliceFitToggle{--led-color:#e1e1dc!important}
-#samplePlayer .sample-wheel-header .performance-modes>button[data-route="PITCH"]{--led-color:#76d18d!important}
-#samplePlayer .sample-wheel-header .performance-modes>#wheelVibToggle{--led-color:#e9a35d!important}
-#samplePlayer .sample-wheel-header .performance-modes>button:focus-visible{outline:1px solid #b89b63!important;outline-offset:1px!important}
-</style><style id="wheel-two-row-clean">
-#samplePlayer .sample-wheel-header .performance-modes{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;align-items:start!important;width:100%!important;margin:9px 0 0!important}
-#samplePlayer .sample-wheel-header .performance-modes>button{display:grid!important;grid-template-rows:16px 24px!important;place-items:center!important;align-content:start!important;min-width:0!important;width:100%!important;height:44px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:11px!important}
-#samplePlayer .sample-wheel-header .performance-modes .performance-led{grid-row:1!important;align-self:center!important;justify-self:center!important;margin:0!important;position:static!important}
-#samplePlayer .sample-wheel-header .performance-modes>button>span:not(.performance-led){grid-row:2!important;align-self:start!important;text-align:center!important}
-#samplePlayer .sample-wheel-header .wheel-amp-modes{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;width:100%;gap:0;margin:2px 0 10px}
-#samplePlayer .sample-wheel-header .wheel-amp-modes button{appearance:none!important;min-width:0;min-height:32px;padding:3px 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none;color:#898e91!important;font-size:clamp(9px,1.9vw,12px)!important;font-weight:600;letter-spacing:.02em;text-align:center;white-space:nowrap}
-#samplePlayer .sample-wheel-header .wheel-amp-modes button.active{color:#9bd9f6!important;text-shadow:0 0 7px rgba(95,188,238,.4)}
 </style><style id="safe-retired-synth-blocks">
 /* Stage 1: hide retired synth panels while retaining their DOM nodes for existing audio and event dependencies. */
 section.retired-synth-block, .synth-compat-mount { display: none !important; }
@@ -2407,7 +2385,7 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
  wheelSimple.innerHTML='<button type="button" id="wheelSemiToggle" aria-pressed="false"><span class="performance-led"></span><span id="wheelSemiLabel">FREE</span></button><button type="button" id="wheelSpanOnly">FREE +/-12 ▾</button>';
  presetBar.appendChild(wheelSimple);
  const semiToggle=wheelSimple.querySelector('#wheelSemiToggle');const spanOnly=wheelSimple.querySelector('#wheelSpanOnly');
- semiToggle.addEventListener('click',()=>{wheelSemi=!wheelSemi;semiToggle.setAttribute('aria-pressed',String(wheelSemi));semiToggle.classList.toggle('active',wheelSemi);semiToggle.querySelector('#wheelSemiLabel').textContent=wheelSemi?'SEMI':'FREE';set(position);});
+ semiToggle.addEventListener('click',()=>{wheelSemi=!wheelSemi;semiToggle.setAttribute('aria-pressed',String(wheelSemi));semiToggle.classList.toggle('active',wheelSemi);semiToggle.querySelector('#wheelSemiLabel').textContent='SEMI';set(position);});
  spanOnly.addEventListener('click',()=>spanOpen.click());
  spanPresets.forEach(([name],i)=>{spanOverlay.querySelectorAll('.wheel-preset-list button')[i].addEventListener('click',()=>{spanOnly.textContent=name+' ▾';});});
 
@@ -2436,7 +2414,7 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
  const firstDynamic=modes.querySelector('[data-mode="CRESC/DIM"]');
  for(const btn of routeButtons)modes.insertBefore(btn,firstDynamic);
  // Semitone snapping stays available through the span/preset settings, without a separate LED.
- semiToggle.remove();
+ semiToggle.querySelector('#wheelSemiLabel').textContent='SEMI';modes.appendChild(semiToggle);
  const vibButton=document.createElement('button');vibButton.type='button';vibButton.id='wheelVibToggle';vibButton.innerHTML='<span class="performance-led"></span><span>VIB</span>';vibButton.setAttribute('aria-pressed','false');
  vibButton.addEventListener('click',()=>{vibEnabled=!vibEnabled;vibButton.classList.toggle('active',vibEnabled);vibButton.setAttribute('aria-pressed',String(vibEnabled));set(0);});
  const dyn=modes.querySelector('[data-mode="CRESC/DIM"]');modes.appendChild(vibButton);
@@ -2836,12 +2814,23 @@ for(const id of ['tempo','step','patternLength']){const dial=document.getElement
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',finish);else finish();
 })();
 </script>
-<style id="wheel-layout-final-order">
-#samplePlayer .sample-wheel-header{gap:2px!important}
-#samplePlayer .sample-wheel-header .wheel-amp-modes{order:1!important;margin:1px 0 1px!important;grid-template-columns:repeat(7,minmax(0,1fr))!important}
-#samplePlayer .sample-wheel-header #wheelPresetBar{order:0!important}
-#samplePlayer .sample-wheel-header #soundPitchWheel{order:2!important}
-#samplePlayer .sample-wheel-header .performance-modes{order:3!important;grid-template-columns:repeat(5,minmax(0,1fr))!important}
+
+<style id="wheel-controls-consolidated">
+#samplePlayer .sample-wheel-header{display:flex!important;flex-direction:column!important;gap:3px!important}
+#samplePlayer .sample-wheel-header #wheelPresetBar{order:0!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;width:100%!important;margin:0!important}
+#samplePlayer .sample-wheel-header #wheelSpanOpen,#samplePlayer .sample-wheel-header #wheelPresetOpen{display:flex!important;grid-column:auto!important;grid-row:auto!important;width:100%!important;min-width:0!important;height:28px!important}
+#samplePlayer .sample-wheel-header #wheelCenterControls,#samplePlayer .sample-wheel-header #wheelSimple,#samplePlayer .sample-wheel-header #wheelSpanOnly,#samplePlayer .sample-wheel-header #wheelPresetBar>span{display:none!important}
+#samplePlayer .sample-wheel-header .wheel-amp-modes{order:1!important;display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:0!important;margin:0!important;padding:0!important;width:100%!important}
+#samplePlayer .sample-wheel-header .wheel-amp-modes button{background:transparent!important;border:0!important;box-shadow:none!important;min-width:0!important;padding:3px 0!important;min-height:32px!important;color:#898e91!important;font:600 clamp(11px,2.4vw,13px)/1.2 system-ui!important}
+#samplePlayer .sample-wheel-header .wheel-amp-modes button.active{color:#9bd9f6!important;text-shadow:0 0 7px rgba(95,188,238,.4)!important}
+#samplePlayer .sample-wheel-header #soundPitchWheel{order:2!important;width:100%!important;max-width:none!important;height:21px!important;min-height:21px!important;margin:3px 0!important;touch-action:none!important}
+#samplePlayer .sample-wheel-header .performance-modes{order:3!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:0!important;width:100%!important;margin:0!important;padding:0!important;align-items:start!important}
+#samplePlayer .sample-wheel-header .performance-modes>button{appearance:none!important;display:grid!important;position:static!important;grid-column:auto!important;grid-row:auto!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:17px auto!important;justify-items:center!important;align-content:start!important;gap:4px!important;width:100%!important;min-width:0!important;max-width:none!important;height:53px!important;min-height:53px!important;padding:3px 0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#bda477!important;font:650 clamp(10px,2vw,13px)/1.1 system-ui!important;text-align:center!important}
+#samplePlayer .sample-wheel-header .performance-modes>button>.performance-led{display:block!important;position:static!important;grid-column:1!important;grid-row:1!important;justify-self:center!important;align-self:center!important;width:12px!important;height:12px!important;min-width:12px!important;border-radius:50%!important;border:1px solid #90784d!important;background:#90784d!important;opacity:.6!important;box-shadow:0 0 3px rgba(185,155,100,.4)!important}
+#samplePlayer .sample-wheel-header .performance-modes>button.active>.performance-led,#samplePlayer .sample-wheel-header .performance-modes>button[aria-pressed="true"]>.performance-led{background:#f1cd83!important;border-color:#f1cd83!important;opacity:1!important;box-shadow:0 0 11px 3px rgba(241,205,131,.7)!important}
+#samplePlayer .sample-wheel-header .performance-modes>button>span:not(.performance-led){grid-column:1!important;grid-row:2!important;align-self:start!important;color:inherit!important}
+#samplePlayer .sample-wheel-header .performance-modes>#wheelVibToggle{display:none!important}
+#samplePlayer .sample-wheel-header .performance-modes>#wheelSemiToggle{display:grid!important;grid-column:5!important;grid-row:1!important}
 #samplePlayer .sample-wheel-header .performance-modes>#sliceFitToggle{padding-left:0!important}
 #samplePlayer .sample-wheel-header .performance-modes>#sliceFitToggle span:last-child{font-size:clamp(9px,1.8vw,12px)!important;white-space:nowrap!important}
 </style>
