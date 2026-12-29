@@ -2605,4 +2605,31 @@ document.getElementById('triggerMode')?.closest('label')?.remove();
 const heading=document.querySelector('.seq-pads-area h2,.seq-pads-area h3');if(heading&&/SEQUENCER/i.test(heading.textContent))heading.textContent='TRIGGER PADS';
 const oct=document.getElementById('octaveControls');if(oct)oct.hidden=false;
 for(const id of ['tempo','step','patternLength']){const dial=document.getElementById(id);if(dial&&dial.closest('#seqKnobs'))dial.closest('.cell')?.remove();}
+})();</script><style id="sample-wheel-header-relocation">
+#samplePlayer .sample-track .sample-wheel-header{width:100%;min-width:0;margin:6px 0 9px;display:flex;flex-direction:column;gap:3px}
+#samplePlayer .sample-wheel-header #wheelPresetBar{width:100%!important;margin:0!important}
+#samplePlayer .sample-wheel-header #soundPitchWheel{width:100%!important;max-width:none!important;height:21px!important;min-height:21px!important;margin:3px 0!important;box-sizing:border-box!important;touch-action:none!important}
+#samplePlayer .sample-wheel-header #soundPitchWheel .pitch-thumb{top:2px!important;bottom:2px!important}
+#samplePlayer .sample-wheel-header .performance-modes{width:100%!important;margin:3px 0 0!important}
+</style><script id="sample-wheel-header-relocation-script">(()=>{
+ const track=document.querySelector('#samplePlayer .sample-track');
+ const title=track?.querySelector('.sample-title');
+ const wheel=document.getElementById('soundPitchWheel');
+ const presets=document.getElementById('wheelPresetBar');
+ const leds=document.querySelector('.performance-modes');
+ if(!track||!title||!wheel||!presets||!leds)return;
+ // Move original nodes, not clones: existing touch, LED and preset handlers remain attached.
+ const header=document.createElement('div');header.className='sample-wheel-header';
+ title.insertAdjacentElement('afterend',header);header.append(presets,wheel,leds);
+ // Keep internal audio references valid but remove the ROUTING and RING controls from the UI.
+ const routing=track.querySelector('.sample-routing');
+ if(routing){const storage=document.createElement('div');storage.id='sampleLegacyAudioCompatibility';storage.hidden=true;
+  for(const label of [...routing.querySelectorAll('label')]){
+   if(label.querySelector('#sampleRoute,#sampleRing'))storage.append(label);
+  }
+  track.append(storage);
+  if(!routing.querySelector('label'))routing.remove();
+  const route=document.getElementById('sampleRoute');if(route){route.value='DIRECT';route.dispatchEvent(new Event('change'));}
+  const ring=document.getElementById('sampleRing');if(ring){ring.checked=false;ring.dispatchEvent(new Event('change'));}
+ }
 })();</script></body></html>
