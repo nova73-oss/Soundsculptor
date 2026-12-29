@@ -2549,6 +2549,18 @@ requestAnimationFrame(frame);
  actionRow.insertBefore(editAB,actionRow.firstChild);editRow.remove();
  clear.addEventListener('click',()=>{lanes[lane].forEach((step,i)=>{step.mode=0;step.slice=i;step.pitch=0;step.velocity=100});selected=0;refresh()});actionRow.append(clear);actionRow.replaceChildren(editAB,clear,...actionRow.querySelectorAll('.seq-lane-run'));
    const laneRunButtons=[...actionRow.querySelectorAll('.seq-lane-run')];
+   // Move the existing buttons, keeping their listeners and independent state.
+   const headerLayout=document.createElement('div');headerLayout.className='seq-compact-header';
+   const heading=panel.querySelector('.wave-seq-title');heading.before(headerLayout);
+   const sideA=document.createElement('div'),sideB=document.createElement('div');
+   sideA.className='seq-header-side';sideB.className='seq-header-side';
+   headerLayout.append(sideA,heading,sideB);
+   sideA.append(powerButtons[0],laneRunButtons[0]);sideB.append(powerButtons[1],laneRunButtons[1]);
+   powerRow.remove();
+   const editClearRow=document.createElement('div');editClearRow.className='seq-edit-clear-row';
+   headerLayout.after(editClearRow);editClearRow.append(editAB,clear);
+   actionRow.remove();
+
    function syncLaneRuns(){laneRunButtons.forEach((button,n)=>{button.classList.toggle('active',active[n]&&running);button.setAttribute('aria-pressed',String(active[n]&&running))});}
    laneRunButtons.forEach((button,n)=>button.classList.toggle('active',active[n]));
 
@@ -2575,7 +2587,15 @@ requestAnimationFrame(frame);
 #waveSeqPanel #sampleTempoJog span{order:1!important;text-align:center!important}
 </style><script id="seq-button-visual-sync">(()=>{const init=()=>{const b=document.getElementById('sampleShiftToggle'),p=document.getElementById('waveSeqPanel');if(!b||!p)return;const update=()=>{b.classList.toggle('seq-panel-open',!p.hidden);b.setAttribute('aria-pressed',String(!p.hidden));};new MutationObserver(update).observe(p,{attributes:true,attributeFilter:['hidden']});b.addEventListener('click',()=>setTimeout(update,0));update();};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();</script><style id="seq-power-visibility-final">
 #samplePlayer .wave-seq-track-block[hidden],#samplePlayer .wave-seq-track-block .wave-seq-steps[hidden]{display:none!important}
-#samplePlayer #waveSeqPanel .seq-power-row{display:flex!important;justify-content:space-evenly!important;align-items:center!important;gap:12px!important;width:70%!important;max-width:300px!important;margin:3px auto 12px!important}
-#samplePlayer #waveSeqPanel .seq-power-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:88px!important;max-width:40%!important;min-width:0!important;height:26px!important;min-height:26px!important;margin:0!important;padding:0 5px!important;border:1px solid #66583f!important;border-radius:3px!important;background:linear-gradient(145deg,#292a28,#151716)!important;color:#c4a573!important;font:600 10px system-ui,sans-serif!important;letter-spacing:0!important;box-shadow:inset 0 2px 5px #0a0b0b!important}
-#samplePlayer #waveSeqPanel .seq-power-button.powered{color:#78e5a0!important;text-shadow:0 0 3px rgba(95,230,145,.3)!important}
+#samplePlayer #waveSeqPanel .seq-compact-header{display:grid;grid-template-columns:70px minmax(0,1fr) 70px;align-items:center;gap:5px;width:100%;margin:0 0 7px}
+#samplePlayer #waveSeqPanel .seq-compact-header .wave-seq-title{width:100%!important;min-width:0!important;margin:0!important;padding:0!important;white-space:nowrap!important;text-align:center!important;font-size:clamp(10px,2.5vw,16px)!important;letter-spacing:.04em!important}
+#samplePlayer #waveSeqPanel .seq-header-side{display:flex;flex-direction:column;gap:4px;align-items:stretch;min-width:0}
+#samplePlayer #waveSeqPanel .seq-header-side button{display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;height:24px!important;min-height:24px!important;margin:0!important;padding:0 2px!important;border:1px solid #66583f!important;border-radius:3px!important;background:linear-gradient(145deg,#292a28,#151716)!important;color:#c4a573!important;font:600 9px system-ui!important;white-space:nowrap!important;box-shadow:inset 0 2px 5px #0a0b0b!important}
+#samplePlayer #waveSeqPanel .seq-header-side .seq-power-button.powered{color:#78e5a0!important}
+#samplePlayer #waveSeqPanel .seq-header-side .seq-lane-run.active{color:#78e5a0!important}
+#samplePlayer #waveSeqPanel .seq-header-side .seq-lane-run i{width:7px;height:7px;flex:none;margin-right:3px;border:1px solid #776344;border-radius:50%;background:#29271e}
+#samplePlayer #waveSeqPanel .seq-header-side .seq-lane-run.active i{background:#b89b63}
+#samplePlayer #waveSeqPanel .seq-edit-clear-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:60%;max-width:240px;margin:0 auto 12px}
+#samplePlayer #waveSeqPanel .seq-edit-clear-row button{min-width:0!important;width:100%!important;max-width:none!important;height:26px!important;min-height:26px!important;margin:0!important;padding:0 4px!important;border:1px solid #66583f!important;border-radius:3px!important;background:linear-gradient(145deg,#292a28,#151716)!important;color:#c4a573!important;font:600 10px system-ui!important}
+#samplePlayer .wave-seq-track-block .wave-seq-b,#samplePlayer .wave-seq-track-block .wave-seq-b:not([hidden]){border-top:0!important;border-bottom:0!important}
 </style></body></html>
