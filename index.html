@@ -2468,4 +2468,14 @@ requestAnimationFrame(frame);
 #samplePlayer .wave-seq-track-block .wave-seq-b[hidden]{display:grid!important}
 #samplePlayer .wave-seq-meter,#samplePlayer #waveSeqMeter,#samplePlayer .sample-level-meter,#samplePlayer .sample-lcd-meter{border-color:#343638!important;outline-color:#343638!important}
 #samplePlayer .wave-seq-meter.visible,#samplePlayer .sample-level-meter.visible{visibility:visible!important;opacity:1!important}
-</style></body></html>
+</style><style id="seq-panel-polish-final">
+#samplePlayer #sampleShiftToggle:not(.seq-panel-open),#samplePlayer .sample-buttons #sampleShiftToggle:not(.seq-panel-open){color:#c4a573!important;text-shadow:none!important;border-color:#45433c!important;background:linear-gradient(#292b2b,#101514)!important;box-shadow:inset 0 2px 5px #070909!important}
+#samplePlayer #sampleShiftToggle.seq-panel-open{color:#77e8a2!important;text-shadow:0 0 4px rgba(95,230,145,.42)!important}
+#samplePlayer .wave-seq-track-block .wave-seq-b{border-top-color:#393b3a!important}
+#samplePlayer .wave-seq-track-block{border-color:#393b3a!important}
+#waveSeqPanel .wave-seq-title{text-align:left!important;justify-content:flex-start!important;margin-left:12px!important}
+#waveSeqPanel #sampleTempoJog{display:flex!important;flex-direction:column!important;align-items:center!important;gap:3px!important}
+#waveSeqPanel #sampleTempoJog output{order:-2!important;text-align:center!important}
+#waveSeqPanel #sampleTempoJog button{order:-1!important}
+#waveSeqPanel #sampleTempoJog span{order:1!important;text-align:center!important}
+</style><script id="seq-button-visual-sync">(()=>{const init=()=>{const b=document.getElementById('sampleShiftToggle'),p=document.getElementById('waveSeqPanel');if(!b||!p)return;const update=()=>{b.classList.toggle('seq-panel-open',!p.hidden);b.setAttribute('aria-pressed',String(!p.hidden));};new MutationObserver(update).observe(p,{attributes:true,attributeFilter:['hidden']});b.addEventListener('click',()=>setTimeout(update,0));update();};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();</script></body></html>
