@@ -2558,7 +2558,7 @@ requestAnimationFrame(frame);
    sideA.append(powerButtons[0],laneRunButtons[0]);sideB.append(powerButtons[1],laneRunButtons[1]);
    powerRow.remove();
    const editClearRow=document.createElement('div');editClearRow.className='seq-edit-clear-row';
-   headerLayout.after(editClearRow);editClearRow.append(editAB,clear);
+   editDialRow.after(editClearRow);editClearRow.append(editAB,clear);
    actionRow.remove();
 
    function syncLaneRuns(){laneRunButtons.forEach((button,n)=>{button.classList.toggle('active',active[n]&&running);button.setAttribute('aria-pressed',String(active[n]&&running))});}
@@ -2595,7 +2595,7 @@ requestAnimationFrame(frame);
 #samplePlayer #waveSeqPanel .seq-header-side .seq-lane-run.active{color:#78e5a0!important}
 #samplePlayer #waveSeqPanel .seq-header-side .seq-lane-run i{width:7px;height:7px;flex:none;margin-right:3px;border:1px solid #776344;border-radius:50%;background:#29271e}
 #samplePlayer #waveSeqPanel .seq-header-side .seq-lane-run.active i{background:#b89b63}
-#samplePlayer #waveSeqPanel .seq-edit-clear-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:60%;max-width:240px;margin:0 auto 12px}
+#samplePlayer #waveSeqPanel .seq-edit-clear-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:60%;max-width:240px;margin:8px auto 2px}
 #samplePlayer #waveSeqPanel .seq-edit-clear-row button{min-width:0!important;width:100%!important;max-width:none!important;height:26px!important;min-height:26px!important;margin:0!important;padding:0 4px!important;border:1px solid #66583f!important;border-radius:3px!important;background:linear-gradient(145deg,#292a28,#151716)!important;color:#c4a573!important;font:600 10px system-ui!important}
 #samplePlayer .wave-seq-track-block .wave-seq-b,#samplePlayer .wave-seq-track-block .wave-seq-b:not([hidden]){border-top:0!important;border-bottom:0!important}
 </style></body></html>
