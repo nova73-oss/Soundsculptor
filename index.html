@@ -1700,7 +1700,7 @@ function dualDial(id,initial,assign,display){const el=$(id);let v=initial;functi
   // PERFORMANCE routing: pitch-rate modulation is temporary; dial base values are untouched.
   // Only active registered routes affect playback. No source is restarted.
   const wheelSpeedMod={a:0,b:0};const localWheel={mode:'OFF',value:0};
-    window.addEventListener('soundsculptor-sampler-wheel',e=>{const d=e.detail||{};localWheel.mode=d.mode||'OFF';localWheel.value=Math.max(-1,Math.min(1,Number(d.value)||0));applyWheelSpeedMod();refreshWheelDualAudio();if(grainBus&&sample.buffer&&localWheel.mode==='GRAIN POS')grainCursor=sample.start+(sample.end-sample.start)*Math.max(0,Math.min(1,grainPositionFraction+localWheel.value*.5));});
+    window.addEventListener('soundsculptor-sampler-wheel',e=>{const d=e.detail||{};localWheel.mode=d.mode||'OFF';localWheel.value=Math.max(-4,Math.min(4,Number(d.value)||0));if(localWheel.mode==='A/B')localWheel.value=Math.max(-1,Math.min(1,localWheel.value));applyWheelSpeedMod();refreshWheelDualAudio();if(grainBus&&sample.buffer&&localWheel.mode==='GRAIN POS')grainCursor=sample.start+(sample.end-sample.start)*Math.max(0,Math.min(1,grainPositionFraction+localWheel.value*.5));});
   function applyWheelSpeedMod(){
     if(!ctx||!sample.source)return;
     const base=Math.max(.01,sample.rate||sample.speed||1);
@@ -3235,7 +3235,7 @@ const springButton=toggle('SPRING',false),rootButton=toggle('LEFT',false),snapBu
 snapButton.addEventListener('click',()=>{const input=document.getElementById('sampleSnap');if(!input)return;input.checked=!input.checked;input.dispatchEvent(new Event('change',{bubbles:true}));render();});document.getElementById('sampleSnap')?.addEventListener('change',()=>{snapButton.classList.toggle('active',!!document.getElementById('sampleSnap').checked);render();});
 const pageList=document.createElement('div');pageList.className='sample-wheel-page-layout';const pageNav=document.createElement('div');pageNav.className='sample-wheel-page-list';pageNav.setAttribute('aria-label','Wheel pages');const pageDetail=document.createElement('div');pageDetail.className='sample-wheel-page-detail';pageList.append(pageNav,pageDetail);panel.append(pageList);const abButton=toggle('A/B',false);let editB=false;abButton.hidden=true;abButton.addEventListener('click',()=>{editB=!editB;abButton.classList.toggle('active',editB);abButton.setAttribute('aria-pressed',String(editB));window.dispatchEvent(new CustomEvent('soundsculptor-sample-wheel-ab',{detail:{voice:editB?'B':'A'}}));});
 function send(){const destination=selected==='A'?'SPEED A':selected==='B'?'SPEED B':selected;const direct=page===1&&['SPEED A','SPEED B','A/B'].includes(destination);
-window.dispatchEvent(new CustomEvent('soundsculptor-sampler-wheel',{detail:{mode:direct?destination:'OFF',value:direct?(presetMenu.value==='PARAMETER'?pitchValue(modulationValue()):0):0}}));
+window.dispatchEvent(new CustomEvent('soundsculptor-sampler-wheel',{detail:{mode:direct?destination:'OFF',value:direct?(presetMenu.value==='PARAMETER'?(destination==='A/B'?modulationValue():pitchValue(modulationValue())):0):0}}));
 if(lastPitch){window.soundPitchBend=0;window.dispatchEvent(new CustomEvent('soundsculptor-pitch-bend',{detail:{semitones:0}}));lastPitch=false;}
 
 window.dispatchEvent(new CustomEvent('soundsculptor-sample-wheel-wave',{detail:{mode:page===0?selected:'OFF',value:page===0?modulationValue():0}}));
