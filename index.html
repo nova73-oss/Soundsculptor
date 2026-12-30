@@ -3171,9 +3171,9 @@ const panel=document.createElement('div');panel.id='sampleWheelPanel';panel.hidd
 panel.before(track);
 const presets=panel.querySelector('.sample-wheel-presets'),leds=panel.querySelector('.sample-wheel-leds');leds.remove();
 const pages=[['WAVE','POS','ZOOM','START','END','SNAP','SET','RESET'],['PITCH','A','B','A/B'],['AMP','LEVEL','A','D','S','R','A/B','MIX','GAIN'],['EQ','B1','B2','B3','B4','B5','B6','B7','B8','B9','B10'],['CURVES','LOW','MID','HIGH','SWEEP'],['GRAIN','POSITION','SIZE','DENSITY','SPRAY','JITTER','MORPH'],['EXT','PERFORM']];
-let page=0,selected='POS',value=0,drag=false,spring=true,rootMode='MID',link=false,lastPitch=false;let wavePosition=.5,waveStartX=0,waveStartPosition=.5;
+let page=0,selected='POS',value=-1,drag=false,spring=false,rootMode='LEFT',link=false,lastPitch=false;let wavePosition=.5,waveStartX=0,waveStartPosition=.5;
 const options={};function toggle(name,initial){const b=document.createElement('button');b.type='button';b.innerHTML='<i aria-hidden="true"></i>'+name;b.classList.toggle('active',initial);b.setAttribute('aria-pressed',String(initial));leds.append(b);options[name]=b;return b;}
-const springButton=toggle('SPRING',true),rootButton=toggle('ROOT: MID',false),snapButton=toggle('SNAP',false);
+const springButton=toggle('SPRING',false),rootButton=toggle('ROOT: LEFT',false),snapButton=toggle('SNAP',false);
   // Per-page preset selection is metadata only until dynamic algorithms are implemented.
   const presetChoices={'WAVE':['POSITION SCAN','MARKER SWEEP'],'PITCH':['VIBRATO','PITCH DIVE','PITCH RISE'],'AMP':['CRESC','DIM','SWELL','TREM','PULSE','GATE','FADE IN','FADE OUT'],'EQ':['EQ SWEEP'],'CURVES':['FILTER SWEEP','RESONANCE MOVEMENT'],'GRAIN':['GRAIN CLOUD','DENSITY SWELL'],'EXT':['ROUTE SNAPSHOT']};
   const presetKey='soundsculptor.samplerWheel.pagePresets.v1';let pagePresets={};try{const saved=JSON.parse(localStorage.getItem(presetKey)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))pagePresets=saved;}catch(_){}
@@ -3241,6 +3241,6 @@ rootButton.addEventListener('click',()=>{rootMode=rootMode==='MID'?'LEFT':rootMo
 function move(e){const r=track.getBoundingClientRect();if(r.width)set(((e.clientX-r.left)/r.width-.5)*2)}
 track.addEventListener('pointerdown',e=>{drag=true;waveStartX=e.clientX;waveStartPosition=wavePosition;track.setPointerCapture(e.pointerId);if(page!==0)move(e)});track.addEventListener('pointermove',e=>{if(!drag)return;if(page===0){const r=track.getBoundingClientRect();wavePosition=Math.max(0,Math.min(1,waveStartPosition+(e.clientX-waveStartX)/Math.max(1,r.width)));set(wavePosition*2-1);}else move(e)});for(const type of ['pointerup','pointercancel','lostpointercapture'])track.addEventListener(type,()=>{if(!drag)return;drag=false;if(spring&&page!==0)set(rootNeutral())});
 track.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();set(value+(e.key==='ArrowRight'?.05:- .05))}else if(e.key==='Home'){e.preventDefault();set(rootNeutral())}});
-open.addEventListener('click',()=>{panel.hidden=!panel.hidden;open.setAttribute('aria-expanded',String(!panel.hidden))});window.addEventListener('blur',()=>{if(spring&&page!==0)set(rootNeutral())});render();send();}
+open.addEventListener('click',()=>{panel.hidden=!panel.hidden;open.setAttribute('aria-expanded',String(!panel.hidden))});window.addEventListener('blur',()=>{if(spring&&page!==0)set(rootNeutral())});render();set(rootNeutral());}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();</script></body></html>
