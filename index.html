@@ -1014,7 +1014,7 @@ main.app > section.imported-control-module input[type=range]{width:100%;accent-c
 #samplePlayer #sampleWheelPanel .sample-wheel-settings-row .sample-pitch-config select{max-width:clamp(48px,12vw,88px)!important;min-width:0!important;font-size:clamp(9px,2vw,12px)!important;height:24px!important;padding:1px!important}
 </style><style id="sample-wheel-flat-operator-style">
 #samplePlayer #sampleWheelPanel .sample-wheel-preset-menu{border-radius:0!important}
-#samplePlayer #sampleWheelPanel .sample-wheel-settings-row{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;justify-items:center!important;align-items:center!important}
+#samplePlayer #sampleWheelPanel .sample-wheel-settings-row{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;justify-items:center!important;align-items:center!important}
 #samplePlayer #sampleWheelPanel .sample-wheel-settings-row .sample-wheel-leds{display:contents!important}
 #samplePlayer #sampleWheelPanel .sample-wheel-settings-row .sample-wheel-leds>button{width:auto!important;min-width:0!important;padding:3px 0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#c9aa74!important;font-size:clamp(9px,2vw,13px)!important}
 #samplePlayer #sampleWheelPanel .sample-wheel-settings-row .sample-pitch-config{display:contents!important}
@@ -3190,7 +3190,7 @@ const springButton=toggle('SPRING',false),rootButton=toggle('LEFT',false),snapBu
   const semis=new Option('FREE','0');incrField.add(semis);const semiGroup=document.createElement('optgroup');semiGroup.label='SEMITONES';for(const [name,v] of [['1/12 ST',1/12],['1/4 ST',.25],['1/2 ST',.5],['1 ST',1],['2 ST',2],['12 ST',12]])semiGroup.append(new Option(name,'s:'+v));incrField.add(semiGroup);
   const percentGroup=document.createElement('optgroup');percentGroup.label='PERCENT';for(const v of [1,2,5,10,25,50])percentGroup.append(new Option(v+'%','p:'+v));incrField.add(percentGroup);
   incrWrap.append(incrField);pitchConfig.append(incrWrap);
-  const curveButton=document.createElement('button');curveButton.type='button';curveButton.className='sample-wheel-curve-toggle';curveButton.textContent='LINEAR';curveButton.setAttribute('aria-label','Wheel response: linear; tap to cycle');curveButton.addEventListener('click',()=>{curveMode=curveMode==='LINEAR'?'EXP':curveMode==='EXP'?'INV EXP':'LINEAR';curveButton.textContent=curveMode;curveButton.setAttribute('aria-label','Wheel response: '+curveMode+'; tap to cycle');send();});pitchConfig.append(curveButton);
+  const curveButton=document.createElement('button');curveButton.type='button';curveButton.className='sample-wheel-curve-toggle';curveButton.textContent='LIN';curveButton.setAttribute('aria-label','Wheel response: linear; tap to cycle');curveButton.addEventListener('click',()=>{curveMode=curveMode==='LINEAR'?'EXP':curveMode==='EXP'?'INV EXP':'LINEAR';curveButton.textContent=curveMode==='LINEAR'?'LIN':curveMode;curveButton.setAttribute('aria-label','Wheel response: '+curveMode+'; tap to cycle');send();});pitchConfig.append(curveButton);
   incrField.addEventListener('change',()=>{increment=incrField.value==='0'?0:Number(incrField.value.slice(2));window.SoundsculptorWheelStep=increment>0;window.dispatchEvent(new Event('soundsculptor-wheel-step-change'));send();});
   // Destination metadata: only semitone destinations use SPAN / INCREMENT.
   const wheelParameterTypes=Object.freeze({
