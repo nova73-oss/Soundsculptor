@@ -2255,7 +2255,7 @@ sampleDial('sampleZoom',0,v=>{fixedWaveCenter=sample.buffer?wavePlayhead():null;
    captureWaveUndo();commitWave(output,0,output.duration,'Rendered audio appended ('+output.duration.toFixed(2)+' s total)');
   }catch(e){alert('ADD failed: '+e.message);status('ADD failed');}});
   const flipInput=$('sampleReverse'),flipLabel=flipInput.closest('label');
-function setFlipMode(mode,retrigger=false){sample.flipMode=mode;sample.reverse=mode===1||mode===2;sample.reverseB=mode===1||mode===3;flipInput.checked=mode!==0;flipLabel.lastChild.textContent=' '+['FLIP','FLIP','FLIP A','FLIP B'][mode];if(retrigger&&sample.source)playSample(ctx.currentTime+.02);}
+function setFlipMode(mode,retrigger=false){sample.flipMode=mode;sample.reverse=mode===1||mode===2;sample.reverseB=mode===1||mode===3;flipInput.checked=mode!==0;flipInput.setAttribute('aria-label',['Flip off','Flip both A and B','Flip A','Flip B'][mode]);flipLabel.lastChild.textContent=' '+['FLIP','FLIP','FLIP A','FLIP B'][mode];if(retrigger&&sample.source)playSample(ctx.currentTime+.02);}
 // Delegate to the current transport label: the original label is relocated later.
   document.getElementById('samplePlayer').addEventListener('click',e=>{
     const label=e.target.closest('label');
@@ -2265,7 +2265,7 @@ function setFlipMode(mode,retrigger=false){sample.flipMode=mode;sample.reverse=m
   });
 setFlipMode(0);
 $('sampleWave').addEventListener('pointerdown',e=>{if(!sample.buffer)return;const r=e.currentTarget.getBoundingClientRect(),v=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),t=(waveViewStart()+v*sample.buffer.duration/sample.zoom);const edges=regionEdges();if(edges&&edges.length>1){let idx=0;for(let j=0;j<edges.length-1;j++)if(t>=edges[j])idx=j;selectedSlice=Math.min(edges.length-2,idx);updateSliceDials()}const which=Math.abs(t-sample.start)<Math.abs(t-sample.end)?'start':'end';e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.dataset.drag=which;updateTrim(which,t/sample.buffer.duration)});$('sampleWave').addEventListener('pointermove',e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId)||!sample.buffer)return;const r=e.currentTarget.getBoundingClientRect();updateTrim(e.currentTarget.dataset.drag,(waveViewStart()+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*sample.buffer.duration/sample.zoom)/sample.buffer.duration)});
-$('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)return;if($('sampleShuffle').checked){if(!startShuffle())status('Select a SLICE mode to shuffle')}else{stopShuffle();if(!startOrderedSlices())playSample(ctx.currentTime+.01)}});window.soundsculptorSampleTransport={start(){if(!sample.buffer){status('Import a WAV first');return false;}if(playing)cleanupPlayback();startPlayback();return playing;},stop(){stopShuffle();cleanupPlayback();status('Sample stopped');},hasSample(){return !!sample.buffer;}};$('samplePlay').onclick=()=>{if(!sample.buffer)return;if(playing){cleanupPlayback();status('Sample stopped')}else startPlayback()};$('sampleMute').onclick=()=>{sample.mute=!sample.mute;$('sampleMute').classList.toggle('active',sample.mute);if(sample.gain)sample.gain.gain.value=sample.mute?0:sample.level};$('sampleClear').onclick=()=>{stopShuffle();stopSample();sample.buffer=null;transientMarkers=null;positionSnapEdges=null;sample.reverseBuffer=null;$('sampleName').textContent='No WAV loaded';$('sampleStartTime').textContent='0.00 s';$('sampleEndTime').textContent='0.00 s';drawSample()};$('sampleLoop').onchange=e=>{sample.loop=e.target.checked;if(sample.source)playSample(ctx.currentTime+.02)};
+$('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)return;if($('sampleShuffle').checked){if(!startShuffle())status('Select a SLICE mode to shuffle')}else{stopShuffle();if(!startOrderedSlices())playSample(ctx.currentTime+.01)}});window.soundsculptorSampleTransport={start(){if(!sample.buffer){status('Import a WAV first');return false;}if(playing)cleanupPlayback();startPlayback();return playing;},stop(){stopShuffle();cleanupPlayback();status('Sample stopped');},hasSample(){return !!sample.buffer;}};$('samplePlay').onclick=()=>{if(!sample.buffer)return;if(playing){cleanupPlayback();status('Sample stopped')}else startPlayback()};$('sampleMute').onclick=()=>{sample.mute=!sample.mute;$('sampleMute').classList.toggle('active',sample.mute);if(sample.gain)sample.gain.gain.value=sample.mute?0:sample.level};$('sampleClear').onclick=()=>{stopShuffle();stopSample();sample.buffer=null;transientMarkers=null;positionSnapEdges=null;sample.reverseBuffer=null;$('sampleName').textContent='No WAV loaded';$('sampleStartTime').textContent='0.00 s';$('sampleEndTime').textContent='0.00 s';drawSample()};$('sampleLoop').onchange=e=>{sample.loop=!!e.target.checked;if(sample.source){sample.source.loop=sample.loop;}if(grainBus)grainGateLoop=sample.loop;drawSample();};
   (function(){const el=$('autoRes');let value=0;
    function set(n){value=Math.max(0,Math.min(4,Math.round(n)));el.querySelector('i').style.transform='rotate('+(-135+67.5*value)+'deg)';el.setAttribute('aria-valuenow',value);$('autoResValue').textContent=value?String(value):'OFF';
     detectMarkers();autoResolution=value;sliceCache=null;positionSnapEdges=null;drawSample();if(sample.buffer)status(value?'AUTO resolution '+value+' · '+Math.max(0,(transientMarkers?.length||2)-2)+' transients':'AUTO markers cleared');}
@@ -2713,34 +2713,7 @@ const masterOpen=document.createElement('button');masterOpen.type='button';maste
 #samplePlayer .sample-switch-row label{font-size:11px!important;font-weight:600!important;letter-spacing:0!important}
 #samplePlayer .sample-title{margin:6px 0 5px!important;text-align:left!important}
 </style>
-<script id="sample-loop-three-state">(function(){
- const checkbox=document.getElementById('sampleLoop'),shuffle=document.getElementById('sampleShuffle');
- const label=checkbox?.closest('label');if(!label||!shuffle)return;
- let mode=0; // 0 off, 1 loop, 2 one shot, 3 shuffle
- function render(){
-  checkbox.checked=mode!==0;
-  shuffle.checked=mode===3;
-  label.classList.toggle('cycle-play',mode===2);
-  label.classList.toggle('cycle-loop',mode===1||mode===3);
-  label.lastChild.textContent=' '+['PLAY','LOOP','PLAY','SHUFFLE'][mode];
-  label.title=['Stopped','Repeat','Play once','Shuffle slices'][mode];
-  label.setAttribute('aria-label',label.title);
- }
- function apply(next){
-  const transport=window.soundsculptorSampleTransport;
-  transport?.stop();mode=next;render();
-  if(mode===0)return;
-  if(!transport?.hasSample()){mode=0;render();return;}
-  // Set the sampler's loop state without restarting a stale voice.
-  checkbox.checked=mode===1||mode===3;
-  checkbox.dispatchEvent(new Event('change',{bubbles:true}));
-  checkbox.checked=true;
-  transport.start();
- }
- label.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();apply((mode+1)%4);},true);
- document.querySelector('#samplePlayer .module-reset')?.addEventListener('click',()=>{mode=0;render();});
- render();
-})();</script><script id="granular-rotary-events">(()=>{for(const dial of document.querySelectorAll('#granularControls .grain-rotary')){const input=document.getElementById(dial.dataset.control);const lo=+input.min,hi=+input.max,original=+input.value;function set(v){v=Math.round(Math.max(lo,Math.min(hi,v)));input.value=v;dial.style.setProperty('--angle',(-135+270*(v-lo)/(hi-lo))+'deg');dial.setAttribute('aria-valuenow',v);input.dispatchEvent(new Event('input',{bubbles:true}));}dial.addEventListener('pointerdown',e=>{e.preventDefault();dial.setPointerCapture(e.pointerId);const y=e.clientY,v=+input.value;const move=ev=>set(v+(y-ev.clientY)*(hi-lo)/180);const up=()=>{dial.removeEventListener('pointermove',move);dial.removeEventListener('pointerup',up);dial.removeEventListener('pointercancel',up)};dial.addEventListener('pointermove',move);dial.addEventListener('pointerup',up);dial.addEventListener('pointercancel',up)});dial.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){e.preventDefault();set(+input.value+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1)*(hi-lo)/100)}});dial.addEventListener('dblclick',()=>set(original));}})();</script><style id="sample-shift-mode-row-style">
+<script id="granular-rotary-events">(()=>{for(const dial of document.querySelectorAll('#granularControls .grain-rotary')){const input=document.getElementById(dial.dataset.control);const lo=+input.min,hi=+input.max,original=+input.value;function set(v){v=Math.round(Math.max(lo,Math.min(hi,v)));input.value=v;dial.style.setProperty('--angle',(-135+270*(v-lo)/(hi-lo))+'deg');dial.setAttribute('aria-valuenow',v);input.dispatchEvent(new Event('input',{bubbles:true}));}dial.addEventListener('pointerdown',e=>{e.preventDefault();dial.setPointerCapture(e.pointerId);const y=e.clientY,v=+input.value;const move=ev=>set(v+(y-ev.clientY)*(hi-lo)/180);const up=()=>{dial.removeEventListener('pointermove',move);dial.removeEventListener('pointerup',up);dial.removeEventListener('pointercancel',up)};dial.addEventListener('pointermove',move);dial.addEventListener('pointerup',up);dial.addEventListener('pointercancel',up)});dial.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){e.preventDefault();set(+input.value+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1)*(hi-lo)/100)}});dial.addEventListener('dblclick',()=>set(original));}})();</script><style id="sample-shift-mode-row-style">
 #samplePlayer .sample-buttons{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;margin:2px 0 0!important;align-items:center!important}#samplePlayer .sample-title{margin:2px 0 3px!important}#samplePlayer .wave-edit-tools{margin-top:7px!important}
 #samplePlayer .sample-buttons > button{box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;height:32px!important;margin:0!important;padding:0 5px!important;background:linear-gradient(#292b2b,#101514)!important;border:1px solid #45433c!important;border-radius:3px!important;box-shadow:inset 0 2px 5px #070909!important;color:#c4a573!important;font:600 clamp(10px,2.5vw,12px) system-ui!important;letter-spacing:.04em!important;white-space:nowrap!important;cursor:pointer}
 #samplePlayer .sample-buttons #sampleModeSelect{max-width:none!important;flex:initial!important}
