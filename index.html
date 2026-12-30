@@ -2022,7 +2022,7 @@ function positionReadout(){
  dialVisual('samplePosition',Math.max(0,Math.min(1,v)));
  $('samplePositionValue').textContent=Math.round(v*100)+'%';
 }
-  window.addEventListener('soundsculptor-sample-wheel-wave',e=>{const d=e.detail||{};if(!sample.buffer||d.mode==='OFF')return;const v=Math.max(-1,Math.min(1,Number(d.value)||0));const normalized=(v+1)/2;if(d.mode==='SEARCH'){lastWavePlayhead=normalized*sample.buffer.duration;fixedWaveCenter=lastWavePlayhead;drawSample();}else if(d.mode==='POSITION')positionSet(normalized);else if(d.mode==='SCROLL'){fixedWaveCenter=normalized*sample.buffer.duration;drawSample();}else if(d.mode==='ZOOM'){sample.zoom=Math.pow(16,normalized);dialVisual('sampleZoom',normalized);$('sampleZoomValue').textContent=sample.zoom.toFixed(1)+'x';drawSample();}else if(d.mode==='START')updateTrim('start',normalized);else if(d.mode==='END')updateTrim('end',normalized);});
+  window.addEventListener('soundsculptor-sample-wheel-wave',e=>{const d=e.detail||{};if(!sample.buffer||d.mode==='OFF')return;const v=Math.max(-1,Math.min(1,Number(d.value)||0));const normalized=(v+1)/2;if(d.mode==='SEARCH'||d.mode==='POSITION'){const time=normalized*sample.buffer.duration;const edges=regionEdges();if(edges&&edges.length>1){let idx=0;for(let j=0;j<edges.length-1;j++)if(time>=edges[j])idx=j;selectedSlice=Math.min(edges.length-2,idx);updateSliceDials();}else{lastWavePlayhead=time;drawSample();}fixedWaveCenter=time;drawSample();}else if(d.mode==='SCROLL'){fixedWaveCenter=normalized*sample.buffer.duration;drawSample();}else if(d.mode==='ZOOM'){sample.zoom=Math.pow(16,normalized);dialVisual('sampleZoom',normalized);$('sampleZoomValue').textContent=sample.zoom.toFixed(1)+'x';drawSample();}else if(d.mode==='START')updateTrim('start',normalized);else if(d.mode==='END')updateTrim('end',normalized);});
   window.addEventListener('soundsculptor-sample-wheel-grain',e=>{const d=e.detail||{};if(!sample.buffer||d.mode==='OFF')return;const v=Math.max(-1,Math.min(1,Number(d.value)||0));const id=({'POSITION':'grainPosition','SIZE':'grainSize','DENSITY':'grainDensity','SPRAY':'grainSpray','JITTER':'grainJitter'})[d.mode];if(id){const input=$(id);if(input){input.value=Number(input.min)+(v+1)/2*(Number(input.max)-Number(input.min));input.dispatchEvent(new Event('input',{bubbles:true}));}}else if(d.mode==='MORPH'){grainWheel.mode='morph';grainWheel.position=v;}});
 function positionSet(v){
  if(!sample.buffer)return;
@@ -3101,9 +3101,9 @@ const panel=document.createElement('div');panel.id='sampleWheelPanel';panel.hidd
 panel.before(track);
 const presets=panel.querySelector('.sample-wheel-presets'),leds=panel.querySelector('.sample-wheel-leds');
 const pages=[['PITCH','OFF','PITCH','SPEED A','SPEED B','A/B','GRAIN POS','FINE'],['WAVE','OFF','POSITION','SEARCH','SCROLL','ZOOM','START','END'],['GRAIN','OFF','POSITION','SIZE','DENSITY','SPRAY','JITTER','MORPH'],['ROUTE','OFF','PERFORM','SPEED A','SPEED B','A/B','GRAIN POS','PITCH']];
-let page=0,selected='OFF',value=0,drag=false,spring=true,uni=false,link=false,lastPitch=false;
+let page=0,selected='OFF',value=0,drag=false,spring=true,uni=false,link=false,lastPitch=false;let wavePosition=.5,waveStartX=0,waveStartPosition=.5;
 const options={};function toggle(name,initial){const b=document.createElement('button');b.type='button';b.innerHTML='<i aria-hidden="true"></i>'+name;b.classList.toggle('active',initial);b.setAttribute('aria-pressed',String(initial));leds.append(b);options[name]=b;return b;}
-const springButton=toggle('SPRING',true),uniButton=toggle('UNI',false),routeButton=toggle('ROUTE',false);
+const springButton=toggle('SPRING',true),uniButton=toggle('UNI',false),modButton=toggle('MOD',false);
 const pageButton=document.createElement('button');pageButton.type='button';pageButton.id='sampleWheelPage';pageButton.textContent='PITCH';leds.append(pageButton);const neutral=toggle('RESET',false);
 function send(){const destination=selected==='FINE'?'PITCH':selected;const direct=page===0&&['PITCH','SPEED A','SPEED B','A/B','GRAIN POS'].includes(destination)||page===3&&['SPEED A','SPEED B','A/B','GRAIN POS'].includes(destination);
 window.dispatchEvent(new CustomEvent('soundsculptor-sampler-wheel',{detail:{mode:direct?destination:'OFF',value:direct?value:0}}));
@@ -3111,18 +3111,18 @@ if(lastPitch){window.soundPitchBend=0;window.dispatchEvent(new CustomEvent('soun
 if((page===0||page===3)&&destination==='PITCH'&&!link){window.soundPitchBend=value*(selected==='FINE'?1:12);window.dispatchEvent(new CustomEvent('soundsculptor-pitch-bend',{detail:{semitones:window.soundPitchBend}}));lastPitch=true;}
 window.dispatchEvent(new CustomEvent('soundsculptor-sample-wheel-wave',{detail:{mode:page===1?selected:'OFF',value:page===1?value:0}}));
 window.dispatchEvent(new CustomEvent('soundsculptor-sample-wheel-grain',{detail:{mode:page===2?selected:'OFF',value:page===2?value:0}}));
-if(link||page===3&&selected==='PERFORM')window.SoundsculptorPerformance?.setWheelPosition(value);
+if(link)window.SoundsculptorPerformance?.setWheelPosition(value);
 }
 function set(v){value=Math.max(uni?-0: -1,Math.min(1,Number.isFinite(v)?v:0));track.style.setProperty('--wheel-left',(41.5+value*41.5)+'%');track.setAttribute('aria-valuenow',String(Math.round(value*100)));send();}
 function render(){pageButton.textContent=pages[page][0];presets.replaceChildren();for(const name of pages[page].slice(1)){const b=document.createElement('button');b.type='button';b.textContent=name;b.classList.toggle('active',selected===name);b.setAttribute('aria-pressed',String(selected===name));b.addEventListener('click',()=>{selected=selected===name?'OFF':name;render();set(0)});presets.append(b)}}
-pageButton.addEventListener('click',()=>{page=(page+1)%pages.length;selected='OFF';render();set(0)});
-springButton.addEventListener('click',()=>{spring=!spring;springButton.classList.toggle('active',spring);springButton.setAttribute('aria-pressed',String(spring));if(spring)set(0)});
+pageButton.addEventListener('click',()=>{page=(page+1)%pages.length;selected='OFF';if(page===1){spring=false;springButton.classList.remove('active');springButton.setAttribute('aria-pressed','false');}render();set(0)});
+springButton.addEventListener('click',()=>{spring=!spring;springButton.classList.toggle('active',spring);springButton.setAttribute('aria-pressed',String(spring));if(spring&&page!==1)set(0)});
 uniButton.addEventListener('click',()=>{uni=!uni;uniButton.classList.toggle('active',uni);uniButton.setAttribute('aria-pressed',String(uni));set(0)});
-routeButton.addEventListener('click',()=>{link=!link;routeButton.classList.toggle('active',link);routeButton.setAttribute('aria-pressed',String(link));set(0)});
+modButton.addEventListener('click',()=>{link=!link;modButton.classList.toggle('active',link);modButton.setAttribute('aria-pressed',String(link));set(0)});
 neutral.addEventListener('click',()=>set(0));
 function move(e){const r=track.getBoundingClientRect();if(r.width)set(((e.clientX-r.left)/r.width-.5)*2)}
-track.addEventListener('pointerdown',e=>{drag=true;track.setPointerCapture(e.pointerId);move(e)});track.addEventListener('pointermove',e=>{if(drag)move(e)});for(const type of ['pointerup','pointercancel','lostpointercapture'])track.addEventListener(type,()=>{if(!drag)return;drag=false;if(spring)set(0)});
+track.addEventListener('pointerdown',e=>{drag=true;waveStartX=e.clientX;waveStartPosition=wavePosition;track.setPointerCapture(e.pointerId);if(page!==1)move(e)});track.addEventListener('pointermove',e=>{if(!drag)return;if(page===1){const r=track.getBoundingClientRect();wavePosition=Math.max(0,Math.min(1,waveStartPosition+(e.clientX-waveStartX)/Math.max(1,r.width)));set(wavePosition*2-1);}else move(e)});for(const type of ['pointerup','pointercancel','lostpointercapture'])track.addEventListener(type,()=>{if(!drag)return;drag=false;if(spring&&page!==1)set(0)});
 track.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();set(value+(e.key==='ArrowRight'?.05:- .05))}else if(e.key==='Home'){e.preventDefault();set(0)}});
-open.addEventListener('click',()=>{panel.hidden=!panel.hidden;open.setAttribute('aria-expanded',String(!panel.hidden))});window.addEventListener('blur',()=>{if(spring)set(0)});render();send();}
+open.addEventListener('click',()=>{panel.hidden=!panel.hidden;open.setAttribute('aria-expanded',String(!panel.hidden))});window.addEventListener('blur',()=>{if(spring&&page!==1)set(0)});render();send();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();</script></body></html>
