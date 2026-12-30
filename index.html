@@ -3179,8 +3179,11 @@ const springButton=toggle('SPRING',false),rootButton=toggle('LEFT',false),snapBu
   let pitchSpan=24,percentSpan=100,increment=0,curveMode='LINEAR',animation=null,pitchPhase=0;window.SoundsculptorWheelStep=false;
   const pitchConfig=document.createElement('div');pitchConfig.className='sample-pitch-config';pitchConfig.hidden=true;
   function field(label,values,onchange){const wrap=document.createElement('label');wrap.textContent=label+' ';const select=document.createElement('select');for(const [name,v] of values)select.add(new Option(name,String(v)));select.addEventListener('change',()=>onchange(Number(select.value)));wrap.append(select);pitchConfig.append(wrap);select.addEventListener('change',()=>{pitchConfig.hidden=false;});return select;}
-  const spanField=field('',[["1 ST",1],["2 ST",2],["5 ST",5],["1 OCT",12],["2 OCT",24],["3 OCT",36],["4 OCT",48]],v=>{pitchSpan=v;send();});spanField.value='24';
-  const percentSpanField=field('',[["5%",5],["10%",10],["25%",25],["50%",50],["75%",75],["100%",100]],v=>{percentSpan=v;send();});percentSpanField.value='100';
+  const spanWrap=document.createElement('label');const spanField=document.createElement('select');spanField.setAttribute('aria-label','Wheel span');
+  const musicalSpan=document.createElement('optgroup');musicalSpan.label='SEMITONES / OCTAVES';for(const [name,v] of [['1 ST',1],['2 ST',2],['5 ST',5],['1 OCT',12],['2 OCT',24],['3 OCT',36],['4 OCT',48]])musicalSpan.append(new Option(name,'s:'+v));spanField.add(musicalSpan);
+  const percentageSpan=document.createElement('optgroup');percentageSpan.label='PERCENT';for(const v of [5,10,25,50,75,100])percentageSpan.append(new Option(v+'%','p:'+v));spanField.add(percentageSpan);
+  spanField.value='s:24';spanWrap.append(spanField);pitchConfig.append(spanWrap);
+  spanField.addEventListener('change',()=>{if(spanField.value.startsWith('s:'))pitchSpan=Number(spanField.value.slice(2));else percentSpan=Number(spanField.value.slice(2));send();});
   const incrWrap=document.createElement('label');incrWrap.textContent='';const incrField=document.createElement('select');incrField.setAttribute('aria-label','Wheel increment');
   const semis=new Option('FREE','0');incrField.add(semis);const semiGroup=document.createElement('optgroup');semiGroup.label='SEMITONES';for(const [name,v] of [['1/12 ST',1/12],['1/4 ST',.25],['1/2 ST',.5],['1 ST',1],['2 ST',2],['12 ST',12]])semiGroup.append(new Option(name,'s:'+v));incrField.add(semiGroup);
   const percentGroup=document.createElement('optgroup');percentGroup.label='PERCENT';for(const v of [1,2,5,10,25,50])percentGroup.append(new Option(v+'%','p:'+v));incrField.add(percentGroup);
@@ -3203,7 +3206,11 @@ const springButton=toggle('SPRING',false),rootButton=toggle('LEFT',false),snapBu
     normalize:(pageName,mode,v)=>Math.max(-1,Math.min(1,Number(v)||0))
   });
   function updateWheelUnitDisplay(){const isPitch=pages[page][0]==='PITCH'&&['A','B'].includes(selected);
-    spanField.parentElement.hidden=!isPitch;percentSpanField.parentElement.hidden=isPitch;for(const option of incrField.options){if(option.value.startsWith('s:'))option.disabled=!isPitch;if(option.value.startsWith('p:'))option.disabled=isPitch;}if(incrField.value!=='0'&&((isPitch&&!incrField.value.startsWith('s:'))||(!isPitch&&!incrField.value.startsWith('p:')))){incrField.value='0';increment=0;window.SoundsculptorWheelStep=false;window.dispatchEvent(new Event('soundsculptor-wheel-step-change'));}
+    // Both groups remain selectable. The displayed value follows the page's applicable unit.
+    const desired=isPitch?'s:'+pitchSpan:'p:'+percentSpan;
+    if(spanField.value!==desired)spanField.value=desired;
+    for(const option of incrField.options){if(option.value.startsWith('s:'))option.disabled=!isPitch;if(option.value.startsWith('p:'))option.disabled=isPitch;}
+    if(incrField.value!=='0'&&((isPitch&&!incrField.value.startsWith('s:'))||(!isPitch&&!incrField.value.startsWith('p:')))){incrField.value='0';increment=0;window.SoundsculptorWheelStep=false;window.dispatchEvent(new Event('soundsculptor-wheel-step-change'));}
   }
   function curveValue(v){const sign=Math.sign(v),m=Math.abs(v);return sign*(curveMode==='EXP'?m*m:curveMode==='INV EXP'?1-(1-m)*(1-m):m);}
   function pitchValue(v){const semis=curveValue(v)*(rootMode==='MID'?.5:1)*pitchSpan;return (increment?Math.round(semis/increment)*increment:semis)/12;}
