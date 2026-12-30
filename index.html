@@ -2909,8 +2909,7 @@ for(const id of ['tempo','step','patternLength']){const dial=document.getElement
  const ampModes=document.querySelector('.wheel-amp-modes');
  if(!track||!wheel||!presets||!leds)return;
  // Move original nodes, not clones: existing touch, LED and preset handlers remain attached.
- const header=document.createElement('div');header.className='sample-wheel-header';
- title.insertAdjacentElement('afterend',header);const wheelMaster=document.getElementById('wheelModMasterOpen');if(wheelMaster)header.append(wheelMaster);header.append(presets);if(ampModes)header.append(ampModes);header.append(wheel,leds);
+ const header=document.querySelector('#performanceRack .sample-wheel-header');if(!header)return;const wheelMaster=document.getElementById('wheelModMasterOpen');if(wheelMaster)header.append(wheelMaster);header.append(presets);if(ampModes)header.append(ampModes);header.append(wheel,leds);
  // Keep internal audio references valid but remove the ROUTING and RING controls from the UI.
  const routing=track.querySelector('.sample-routing');
  if(routing){const storage=document.createElement('div');storage.id='sampleLegacyAudioCompatibility';storage.hidden=true;
