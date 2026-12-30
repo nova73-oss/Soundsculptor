@@ -2461,9 +2461,13 @@ if(rnd){second.append(rnd);rnd.setAttribute('aria-pressed','false');rnd.setAttri
 #soundPitchWheel .pitch-thumb{position:absolute;top:2px;bottom:2px;width:17%;left:41.5%;border-radius:4px;background:repeating-linear-gradient(90deg,#323531 0px,#323531 4px,#4b4c43 5px,#1c1f1b 8px);box-shadow:0 0 0 1px #151715,0 2px 7px #080908;pointer-events:none}
 #soundPitchWheel .pitch-thumb:after{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:#c5a36b;transform:translateX(-50%)}
 </style><script id="soundsculptor-performance-module">(()=>{
- const row=document.getElementById('seqKnobs');if(!row)return;
+ const sampler=document.getElementById('samplePlayer');if(!sampler)return;
+   const rack=document.createElement('section');rack.id='performanceRack';rack.setAttribute('aria-label','PERFORMANCE');
+   const title=document.createElement('h2');title.textContent='PERFORMANCE';
+   const header=document.createElement('div');header.className='sample-wheel-header';
+   rack.append(title,header);sampler.insertAdjacentElement('afterend',rack);
  const wheel=document.createElement('div');wheel.id='soundPitchWheel';wheel.tabIndex=0;wheel.setAttribute('role','slider');wheel.setAttribute('aria-label','Performance wheel');wheel.setAttribute('aria-valuemin','-100');wheel.setAttribute('aria-valuemax','100');
- wheel.innerHTML='<div class="pitch-track"></div><div class="pitch-mid"></div><div class="pitch-thumb"></div>';row.insertAdjacentElement('afterend',wheel);
+ wheel.innerHTML='<div class="pitch-track"></div><div class="pitch-mid"></div><div class="pitch-thumb"></div>';header.append(wheel);
  const modes=document.createElement('div');modes.className='performance-modes';wheel.insertAdjacentElement('afterend',modes);
  const names=[['pitch','PITCH'],['cresc/dim','CRESC/DIM'],['swell','SWELL'],['exp','EXPRESSION']];let mode='PITCH',position=0,dragging=false,dynamic=0,swells=[],last=performance.now();
  let sliceFit=false,activeRegion=null,fitGesture=0;
@@ -2581,23 +2585,29 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
   ampModes.appendChild(b);
  }
    modes.appendChild(vibButton);
-   const masterOpen=document.createElement('button');masterOpen.type='button';masterOpen.id='wheelModMasterOpen';masterOpen.textContent='WHEEL MASTER  ▾';presetBar.insertAdjacentElement('beforebegin',masterOpen);
+   const pages=['AMP','EQ','DUAL','GRAIN'];let pageIndex=0;const eqModes=['EQ','LOW','MID','HIGH','SWEEP','RAND','SPARKS'];let eqMode=null;const pageModes=[['AMP','CRESC','DIM','SWELL','EXP','TREM','PULSE'],eqModes,['DUAL','SPEED A','SPEED B','A/B','OFFSET','X-CURVE','SPREAD'],['GRAIN','POSITION','SIZE','DENSITY','SPRAY','JITTER','MORPH']];const wheelSelections={2:null,3:null};
+   pageButton.setAttribute('aria-live','polite');/* Page name is displayed directly above the central rubber key. */
+   function showPage(){const amp=pageIndex===0;pageButton.querySelector('.page-current').textContent=pages[pageIndex];for(const [i,button] of [...ampModes.children].entries()){button.hidden=false;const choice=pageModes[pageIndex][i];button.textContent=choice;const selected=amp?ampMode:pageIndex===1?eqMode:wheelSelections[pageIndex];button.classList.toggle('active',selected!==null&&choice===selected);button.setAttribute('aria-pressed',String(selected!==null&&choice===selected));}ampModes.classList.remove('page-reserved');pageButton.setAttribute('aria-label','Modulation page '+pages[pageIndex]+'. Press for next page');}
+   let wheelMasterApi=null;
+   function initializeWheelMasterPresets(){
+const masterOpen=document.createElement('button');masterOpen.type='button';masterOpen.id='wheelModMasterOpen';masterOpen.textContent='WHEEL MASTER  ▾';presetBar.insertAdjacentElement('beforebegin',masterOpen);
      const masterOverlay=document.createElement('div');masterOverlay.id='wheelModMasterOverlay';masterOverlay.hidden=true;masterOverlay.innerHTML='<div class="wheel-master-dialog" role="dialog" aria-modal="true" aria-label="Mod wheel master presets"><div class="wheel-master-head"><strong>MOD WHEEL MASTER PRESETS</strong><button type="button" data-close>CLOSE</button></div><div class="wheel-master-list"></div><div class="wheel-master-actions"><button type="button" data-save>SAVE AS</button><button type="button" data-delete>DELETE SAVED</button></div></div>';document.body.append(masterOverlay);
      const masterList=masterOverlay.querySelector('.wheel-master-list'),masterKey='soundsculptor.wheel.master.v1';let masterUsers={};try{const saved=JSON.parse(localStorage.getItem(masterKey)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))masterUsers=saved;}catch(_){}
      const masterFactories={'DEFAULT':{page:0,eq:null,amp:null,span:12,preset:0,spring:true,uni:false,fit:false,pitch:true},'CHROMATIC':{page:0,eq:null,amp:null,span:12,preset:1,spring:true,uni:false,fit:false,pitch:true},'EQ SWEEP':{page:1,eq:'SWEEP',amp:null,span:12,preset:0,spring:true,uni:false,fit:false,pitch:false},'EQ SPARKS':{page:1,eq:'SPARKS',amp:null,span:12,preset:0,spring:true,uni:false,fit:false,pitch:false}};
      let masterSelection='';
      function masterSnapshot(){return {page:pageIndex,eq:eqMode,amp:ampMode,dual:wheelSelections[2],grain:wheelSelections[3],span:wheelSpan,preset:wheelPreset,spring:springEnabled,uni:unipolar,fit:sliceFit,pitch:pitchEnabled};}
      function masterApply(v){if(!v)return;pageIndex=Number.isInteger(v.page)?Math.max(0,Math.min(3,v.page)):0;eqMode=v.eq||null;ampMode=v.amp||null;wheelSelections[2]=v.dual||null;wheelSelections[3]=v.grain||null;wheelSpan=Number.isFinite(v.span)?Math.max(1,Math.min(60,v.span)):12;wheelPreset=Number.isInteger(v.preset)?Math.max(0,Math.min(wheelPresets.length-1,v.preset)):0;springEnabled=!!v.spring;unipolar=!!v.uni;sliceFit=!!v.fit;pitchEnabled=!!v.pitch;spring.classList.toggle('active',springEnabled);spring.setAttribute('aria-pressed',String(springEnabled));polarity.classList.toggle('active',unipolar);polarity.setAttribute('aria-pressed',String(unipolar));fit.classList.toggle('active',sliceFit);fit.setAttribute('aria-pressed',String(sliceFit));for(const b of routeButtons){b.classList.toggle('active',pitchEnabled);b.setAttribute('aria-pressed',String(pitchEnabled));}spanOpen.firstChild.textContent=(spanPresets.find(x=>x[1]===wheelSpan)?.[0]||'SPAN +/-'+wheelSpan)+' ';presetOpen.firstChild.textContent=wheelPresets[wheelPreset][0]+' ';showPage();set(0);}
-     function masterRender(){masterList.replaceChildren();for(const [name,v] of Object.entries({...masterFactories,...masterUsers})){const b=document.createElement('button');b.type='button';b.textContent=name;b.classList.toggle('selected',masterSelection===name);b.addEventListener('click',()=>{masterSelection=name;masterApply(v);masterOpen.textContent=name+'  ▾';masterOverlay.hidden=true;});masterList.append(b);}}
+     wheelMasterApi={snapshot:masterSnapshot,apply:masterApply};
+       function masterRender(){masterList.replaceChildren();for(const [name,v] of Object.entries({...masterFactories,...masterUsers})){const b=document.createElement('button');b.type='button';b.textContent=name;b.classList.toggle('selected',masterSelection===name);b.addEventListener('click',()=>{masterSelection=name;masterApply(v);masterOpen.textContent=name+'  ▾';masterOverlay.hidden=true;});masterList.append(b);}}
      masterOpen.addEventListener('click',()=>{masterRender();masterOverlay.hidden=false;});masterOverlay.querySelector('[data-close]').addEventListener('click',()=>masterOverlay.hidden=true);masterOverlay.addEventListener('click',e=>{if(e.target===masterOverlay)masterOverlay.hidden=true;});
      masterOverlay.querySelector('[data-save]').addEventListener('click',()=>{const name=(prompt('Mod master preset name:')||'').trim().slice(0,48);if(!name)return;if(Object.hasOwn(masterFactories,name)){alert('Factory preset cannot be overwritten');return;}if(Object.hasOwn(masterUsers,name)&&!confirm('Overwrite '+name+'?'))return;masterUsers[name]=masterSnapshot();try{localStorage.setItem(masterKey,JSON.stringify(masterUsers));masterSelection=name;masterOpen.textContent=name+'  ▾';masterRender();}catch(_){alert('Preset storage unavailable');}});
      masterOverlay.querySelector('[data-delete]').addEventListener('click',()=>{if(!Object.hasOwn(masterUsers,masterSelection))return;if(!confirm('Delete '+masterSelection+'?'))return;delete masterUsers[masterSelection];localStorage.setItem(masterKey,JSON.stringify(masterUsers));masterSelection='';masterRender();});
      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!masterOverlay.hidden)masterOverlay.hidden=true;});
-     const pages=['AMP','EQ','DUAL','GRAIN'];let pageIndex=0;const eqModes=['EQ','LOW','MID','HIGH','SWEEP','RAND','SPARKS'];let eqMode=null;const pageModes=[['AMP','CRESC','DIM','SWELL','EXP','TREM','PULSE'],eqModes,['DUAL','SPEED A','SPEED B','A/B','OFFSET','X-CURVE','SPREAD'],['GRAIN','POSITION','SIZE','DENSITY','SPRAY','JITTER','MORPH']];const wheelSelections={2:null,3:null};
-   pageButton.setAttribute('aria-live','polite');/* Page name is displayed directly above the central rubber key. */
-   function showPage(){const amp=pageIndex===0;pageButton.querySelector('.page-current').textContent=pages[pageIndex];for(const [i,button] of [...ampModes.children].entries()){button.hidden=false;const choice=pageModes[pageIndex][i];button.textContent=choice;const selected=amp?ampMode:pageIndex===1?eqMode:wheelSelections[pageIndex];button.classList.toggle('active',selected!==null&&choice===selected);button.setAttribute('aria-pressed',String(selected!==null&&choice===selected));}ampModes.classList.remove('page-reserved');pageButton.setAttribute('aria-label','Modulation page '+pages[pageIndex]+'. Press for next page');}
+     
+}
+   initializeWheelMasterPresets();
    pageButton.addEventListener('click',()=>{pageIndex=(pageIndex+1)%pages.length;showPage();emit();});showPage();
-   window.SoundsculptorPerformance=Object.freeze({getState:()=>masterSnapshot(),selectPage:name=>{const i=pages.indexOf(name);if(i<0)return false;pageIndex=i;showPage();emit();return true;},setWheelPosition:value=>{if(!Number.isFinite(value))return false;set(value);return true;},resetWheel:()=>set(0),applyPreset:state=>masterApply(state)});
+   window.SoundsculptorPerformance=Object.freeze({getState:()=>wheelMasterApi.snapshot(),selectPage:name=>{const i=pages.indexOf(name);if(i<0)return false;pageIndex=i;showPage();emit();return true;},setWheelPosition:value=>{if(!Number.isFinite(value))return false;set(value);return true;},resetWheel:()=>set(0),applyPreset:state=>wheelMasterApi.apply(state)});
   for(const button of modes.querySelectorAll(':scope > button')){for(const node of [...button.childNodes]){if(node.nodeType===Node.TEXT_NODE&&node.textContent.trim()){const label=document.createElement('span');label.textContent=node.textContent.trim();button.replaceChild(label,node);}}}
    function move(e){const r=wheel.getBoundingClientRect();set((vibEnabled||unipolar)?Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)):((e.clientX-r.left)/r.width-.5)*2);}
  wheel.addEventListener('pointerdown',e=>{dragging=true;wheel.setPointerCapture(e.pointerId);move(e);});wheel.addEventListener('pointermove',e=>{if(dragging)move(e);});
@@ -2897,7 +2907,7 @@ for(const id of ['tempo','step','patternLength']){const dial=document.getElement
  const presets=document.getElementById('wheelPresetBar');
  const leds=document.querySelector('.performance-modes');
  const ampModes=document.querySelector('.wheel-amp-modes');
- if(!track||!title||!wheel||!presets||!leds)return;
+ if(!track||!wheel||!presets||!leds)return;
  // Move original nodes, not clones: existing touch, LED and preset handlers remain attached.
  const header=document.createElement('div');header.className='sample-wheel-header';
  title.insertAdjacentElement('afterend',header);const wheelMaster=document.getElementById('wheelModMasterOpen');if(wheelMaster)header.append(wheelMaster);header.append(presets);if(ampModes)header.append(ampModes);header.append(wheel,leds);
@@ -2919,6 +2929,7 @@ for(const id of ['tempo','step','patternLength']){const dial=document.getElement
   const lfo=document.getElementById('sampleLfoModule');
   if(!player||!lfo)return;
   player.insertAdjacentElement('afterend',lfo);
+    const performance=document.getElementById('performanceRack');if(performance)player.insertAdjacentElement('afterend',performance);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',place);
  else place();
@@ -3000,22 +3011,5 @@ function close(){modal.classList.remove('is-open')};button.onclick=()=>{render()
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
-<script id="performance-visual-rack-separation">
-(function(){
-  function place(){
-    const sampler=document.getElementById('samplePlayer');
-    const header=sampler?.querySelector('.sample-wheel-header');
-    if(!sampler||!header||document.getElementById('performanceRack'))return;
-    const rack=document.createElement('section');
-    rack.id='performanceRack';
-    rack.setAttribute('aria-label','PERFORMANCE');
-    const heading=document.createElement('h2');heading.textContent='PERFORMANCE';
-    rack.append(heading,header);
-    sampler.insertAdjacentElement('afterend',rack);
-    // Move original elements only; do not recreate the wheel or rebind events.
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',place);
-  else place();
-})();
-</script>
+
 </body></html>
