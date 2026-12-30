@@ -966,10 +966,10 @@ C({id:'trigger.seq.slice',from:'sequencer.trigger',to:'sampler.slice',label:'Seq
 /* Collapse to a compact title and navigation footer, without hiding the footer controls. */
 main.app > section.rackcollapsed{padding-top:5px!important;padding-bottom:5px!important}
 main.app > section.rackcollapsed > .rackhead,main.app > section.rackcollapsed > .seqhead .rackhead{min-height:18px!important;height:18px!important;padding-top:0!important;padding-bottom:0!important}
-main.app > section.rackcollapsed .rackhead h2{font-size:clamp(11px,2.8vw,14px)!important;line-height:18px!important}
+main.app > section.rackcollapsed:not(#samplePlayer) .rackhead h2{font-size:clamp(11px,2.8vw,14px)!important;line-height:18px!important}
 main.app > section.rackcollapsed > .rack-order-buttons{margin-top:3px;padding-top:3px;border-top:0}
 main.app > section.rackcollapsed > .rack-order-buttons button{height:19px;font-size:12px}
-</style><style id="soundsculptor-permanent-core-css">#samplePlayer.rackcollapsed .rackbody{max-height:none!important;opacity:1!important;pointer-events:auto!important}#samplePlayer>.rack-order-buttons{display:none!important}#samplePlayer>.rackhead{cursor:default!important}#samplePlayer>.rackhead .rackarrow{display:none!important}#samplePlayer>h2,#samplePlayer .rackhead h2{white-space:nowrap!important;text-align:left!important;justify-content:flex-start!important}#samplePlayer .sample-title>span:first-child,#samplePlayer #sampleName{font-size:12px!important;font-weight:400!important}</style><style id="soundsculptor-module-manager-css">
+</style><style id="soundsculptor-permanent-core-css">#samplePlayer.rackcollapsed .rackbody{max-height:none!important;opacity:1!important;pointer-events:auto!important}#samplePlayer>.rack-order-buttons{display:none!important}#samplePlayer>.rackhead{cursor:default!important}#samplePlayer>.rackhead .rackarrow{display:none!important}#samplePlayer>h2,#samplePlayer .rackhead h2{white-space:nowrap!important;text-align:center!important;justify-content:center!important}#samplePlayer .sample-title>span:first-child,#samplePlayer #sampleName{font-size:12px!important;font-weight:400!important}</style><style id="soundsculptor-module-manager-css">
 #moduleManagerOverlay[hidden]{display:none!important}
 #moduleManagerOverlay{position:fixed;inset:0;z-index:100300;background:#090b0aef;overflow:auto;padding:16px;color:#d7bd8c;font:12px system-ui}
 #moduleManagerOverlay .module-card{max-width:600px;margin:0 auto;background:#202321;border:1px solid #806b49;border-radius:8px;padding:15px}
@@ -1177,7 +1177,7 @@ const xfade={enabled:false,start:.25,end:.75,curve:1,curve2:2,double:false,editC
       const dualWheel={mode:null,position:0};
     function dualWheelEnabled(name){return !!window.SoundsculptorRouting?.listConnections().some(c=>c.id==='mod.performance.'+name&&c.enabled&&c.implemented)}
     function dualWheelValue(name){return dualWheel.mode===name&&dualWheelEnabled(name)?Math.max(-1,Math.min(1,dualWheel.position)):0}
-    function effectiveDualMix(){return clamp01(sample.dualMix+dualWheelValue('ab')*.5)}
+    function effectiveDualMix(){return clamp01(sample.dualMix+dualWheelValue('ab')*.5+(localWheel.mode==='A/B'?localWheel.value*.5:0))}
     function effectiveXfadeBias(){return clamp01(xfade.bias+dualWheelValue('xcurve')*.45)}
     function effectiveDualOffset(){return clamp01(sample.dualOffset+(dualWheelValue('offset')+dualWheelValue('spread'))*.35)}
     function refreshWheelDualAudio(){
@@ -1665,13 +1665,14 @@ function dualDial(id,initial,assign,display){const el=$(id);let v=initial;functi
 
   // PERFORMANCE routing: pitch-rate modulation is temporary; dial base values are untouched.
   // Only active registered routes affect playback. No source is restarted.
-  const wheelSpeedMod={a:0,b:0};
+  const wheelSpeedMod={a:0,b:0};const localWheel={mode:'OFF',value:0};
+    window.addEventListener('soundsculptor-sampler-wheel',e=>{const d=e.detail||{};localWheel.mode=d.mode||'OFF';localWheel.value=Math.max(-1,Math.min(1,Number(d.value)||0));applyWheelSpeedMod();refreshWheelDualAudio();if(grainBus&&sample.buffer&&localWheel.mode==='GRAIN POS')grainCursor=sample.start+(sample.end-sample.start)*Math.max(0,Math.min(1,grainPositionFraction+localWheel.value*.5));});
   function applyWheelSpeedMod(){
     if(!ctx||!sample.source)return;
     const base=Math.max(.01,sample.rate||sample.speed||1);
     const bend=Math.pow(2,(window.soundPitchBend||0)/12);
-    const a=base*bend*Math.pow(2,wheelSpeedMod.a);
-    const b=a*(sample.dualSpeed||1)*Math.pow(2,wheelSpeedMod.b);
+    const a=base*bend*Math.pow(2,wheelSpeedMod.a+(localWheel.mode==='SPEED A'?localWheel.value:0));
+    const b=a*(sample.dualSpeed||1)*Math.pow(2,wheelSpeedMod.b+(localWheel.mode==='SPEED B'?localWheel.value:0));
     try{sample.source.playbackRate.setTargetAtTime(a,ctx.currentTime,.018);
       if(sample.secondSource)sample.secondSource.playbackRate.setTargetAtTime(b,ctx.currentTime,.018);
     }catch(e){}
@@ -1823,8 +1824,8 @@ function updateSpeedLfos(){if(!ctx)return;updateEqModulation(ctx.currentTime);if
  if(sample.lfoVoiceA)sample.lfoVoiceA.gain.setTargetAtTime((xfade.enabled&&sample.dual?fadeWeights(xfadePhase())[0]:(sample.dual?Math.cos(effectiveDualMix()*Math.PI/2):1))*ringGain(speedLfos[0],0),t,.008);
  if(sample.lfoVoiceB)sample.lfoVoiceB.gain.setTargetAtTime((xfade.enabled&&sample.dual?fadeWeights(xfadePhase())[1]:Math.sin(effectiveDualMix()*Math.PI/2))*ringGain(speedLfos[1],1),t,.008);
  const base=sample.rate||sample.speed;
- sample.source.playbackRate.setTargetAtTime(Math.max(.001,base*bend*(speedLfos[0].pitch?speedLfoValue(speedLfos[0],t,chainFactors[0]):1)),t,.012);
- if(sample.secondSource)sample.secondSource.playbackRate.setTargetAtTime(Math.max(.001,base*sample.dualSpeed*bend*(speedLfos[1].pitch?speedLfoValue(speedLfos[1],t,chainFactors[1]):1)),t,.012);
+ sample.source.playbackRate.setTargetAtTime(Math.max(.001,base*bend*(speedLfos[0].pitch?speedLfoValue(speedLfos[0],t,chainFactors[0]):1)*Math.pow(2,wheelSpeedMod.a+(localWheel.mode==='SPEED A'?localWheel.value:0))),t,.012);
+ if(sample.secondSource)sample.secondSource.playbackRate.setTargetAtTime(Math.max(.001,base*sample.dualSpeed*bend*(speedLfos[1].pitch?speedLfoValue(speedLfos[1],t,chainFactors[1]):1)*Math.pow(2,wheelSpeedMod.b+(localWheel.mode==='SPEED B'?localWheel.value:0))),t,.012);
 }
 
 // Combined modulation snapshots; existing individual presets and audio routing remain intact.
@@ -3008,7 +3009,7 @@ for(const id of ['tempo','step','patternLength']){const dial=document.getElement
 (function(){'use strict';
 function init(){const root=document.getElementById('samplePlayer');if(!root||document.getElementById('sampleRoutingOpen'))return;
 const button=document.createElement('button');button.id='sampleRoutingOpen';button.type='button';button.textContent='ROUTE  ▾';
-const title=root.querySelector('h2,h3,.rack-title,.module-title');if(title&&title.parentElement){title.insertAdjacentElement('afterend',button);const reset=document.createElement('button');reset.type='button';reset.className='core-reset';reset.textContent='RESET';reset.addEventListener('click',()=>window.dispatchEvent(new Event('soundsculptor-reset-sampler')));button.insertAdjacentElement('afterend',reset);}else root.prepend(button);
+const title=root.querySelector('h2,h3,.rack-title,.module-title');if(title&&title.parentElement){root.append(button);}else root.append(button);
 const modal=document.createElement('div');modal.id='sampleRoutingDialog';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Sample routing matrix');
 modal.innerHTML='<div class="routing-card"><div class="routing-head"><strong>SAMPLE IN / OUT</strong><button type="button" data-close>✕ CLOSE</button></div><div class="routing-tabs"></div><div class="routing-list"></div><div class="routing-footer"><button type="button" data-save>SAVE ROUTES</button><button type="button" data-reset>RESET DRAFT</button></div><p style="color:#a5a097;font-size:11px">Existing engine routes are indicators only. Future connections are saved as drafts and do not change audio or modulation until wired to the engine.</p></div>';
 document.body.append(modal);let tab='audio';const api=window.SoundsculptorRouting;
@@ -3067,4 +3068,43 @@ function add(data){if(installed.some(x=>x.id===data.id))throw Error('Module alre
 open.onclick=()=>{tab='installed';render();modal.hidden=false};const close=()=>{modal.hidden=true;open.focus()};modal.querySelector('[data-close]').onclick=close;modal.addEventListener('click',e=>{if(e.target===modal)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close()});installed.forEach(mount);const saved=JSON.parse(localStorage.getItem('soundsculptor.rack.order.v1')||'[]');if(Array.isArray(saved)){const main=document.querySelector('main.app'),map=new Map([...main.children].filter(x=>x.tagName==='SECTION').map(x=>[x.id,x]));for(const id of saved){const el=map.get(id);if(el&&el.id!=='samplePlayer')main.append(el)}const core=document.getElementById('samplePlayer'),first=[...main.children].find(x=>x.tagName==='SECTION'&&!x.classList.contains('retired-synth-block'));if(core&&first&&core!==first)first.before(core)}refreshArrows();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
-</script><script id="soundsculptor-multifx-catalog">(function(){'use strict';const algorithms=new Map();window.SoundsculptorMultiFX=Object.freeze({registerAlgorithm(a){if(!a||typeof a.id!=='string'||!/^[a-z][a-z0-9.-]*$/.test(a.id)||typeof a.name!=='string'||!['reverb','delay','modulation','distortion','filter'].includes(a.category))throw Error('Invalid FX algorithm');if(algorithms.has(a.id))throw Error('Duplicate FX algorithm');const entry=Object.freeze({id:a.id,name:a.name,category:a.category,version:Number.isInteger(a.version)?a.version:1,implemented:!!a.implemented});algorithms.set(entry.id,entry);return entry;},listAlgorithms:()=>[...algorithms.values()]});for(const [id,name,category] of [['reverb.room','Room','reverb'],['reverb.hall','Hall','reverb'],['delay.digital','Digital Delay','delay'],['mod.chorus','Chorus','modulation'],['dist.saturation','Saturation','distortion']])window.SoundsculptorMultiFX.registerAlgorithm({id,name,category,implemented:false});})();</script></body></html>
+</script><script id="soundsculptor-multifx-catalog">(function(){'use strict';const algorithms=new Map();window.SoundsculptorMultiFX=Object.freeze({registerAlgorithm(a){if(!a||typeof a.id!=='string'||!/^[a-z][a-z0-9.-]*$/.test(a.id)||typeof a.name!=='string'||!['reverb','delay','modulation','distortion','filter'].includes(a.category))throw Error('Invalid FX algorithm');if(algorithms.has(a.id))throw Error('Duplicate FX algorithm');const entry=Object.freeze({id:a.id,name:a.name,category:a.category,version:Number.isInteger(a.version)?a.version:1,implemented:!!a.implemented});algorithms.set(entry.id,entry);return entry;},listAlgorithms:()=>[...algorithms.values()]});for(const [id,name,category] of [['reverb.room','Room','reverb'],['reverb.hall','Hall','reverb'],['delay.digital','Digital Delay','delay'],['mod.chorus','Chorus','modulation'],['dist.saturation','Saturation','distortion']])window.SoundsculptorMultiFX.registerAlgorithm({id,name,category,implemented:false});})();</script><style id="soundsculptor-sampler-wheel-style">
+main.app>section .rackhead{min-height:31px!important;padding-top:0!important;padding-bottom:0!important;align-items:flex-start!important}
+main.app>section .rackhead h2{font-size:clamp(15px,4vw,19px)!important;line-height:1.15!important;text-align:center!important;margin:0!important}
+#samplePlayer .rackhead{margin-top:-6px!important;margin-bottom:5px!important}
+#samplePlayer .rackhead h2{white-space:nowrap!important}
+#samplePlayer #sampleRoutingOpen{display:block!important;width:100%!important;max-width:none!important;margin:10px 0 0!important;flex:none!important}
+#samplePlayer .sample-switch-row #sampleWheelOpen{display:flex!important;align-items:center!important;justify-content:center!important;height:25px!important;width:100%!important;min-width:0!important;padding:0 2px!important;border:1px solid #4f514e!important;border-radius:3px!important;background:linear-gradient(145deg,#464442,#222424)!important;box-shadow:inset 0 3px 9px #121212!important;color:#c7bca8!important;font:600 clamp(9px,2.4vw,11px) system-ui!important}
+#samplePlayer .sample-switch-row #sampleWheelOpen[aria-expanded="true"]{color:#72f4a2!important}
+#samplePlayer #sampleWheelPanel[hidden]{display:none!important}
+#samplePlayer #sampleWheelPanel{margin:8px 0 12px;padding:10px 8px 12px;border-top:1px solid #766142;border-bottom:1px solid #4b4438;background:#191b1b;color:#c9a76d}
+#sampleWheelPanel .sampler-wheel-title{text-align:center;font:700 12px system-ui;letter-spacing:.12em;margin:0 0 8px}
+#sampleWheelPanel .sampler-wheel-track{position:relative;width:100%;height:21px;border-radius:6px;background:linear-gradient(#242725,#111412);box-shadow:inset 0 2px 5px #050606;touch-action:none;cursor:ew-resize;overflow:hidden}
+#sampleWheelPanel .sampler-wheel-track:before{content:'';position:absolute;inset:3px 5px;border-radius:4px;background:repeating-linear-gradient(90deg,#202321 0px,#202321 5px,#353833 6px,#151715 9px)}
+#sampleWheelPanel .sampler-wheel-thumb{position:absolute;top:2px;bottom:2px;width:17%;left:var(--wheel-left,41.5%);border-radius:4px;background:repeating-linear-gradient(90deg,#323531 0px,#323531 4px,#4b4c43 5px,#1c1f1b 8px);box-shadow:0 0 0 1px #151715;pointer-events:none}
+#sampleWheelPanel .sampler-wheel-thumb:after{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;background:#c5a36b;transform:translateX(-50%)}
+#sampleWheelPanel .sampler-wheel-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+#sampleWheelPanel label{display:flex;align-items:center;gap:6px;font:11px system-ui}
+#sampleWheelPanel select{width:100%;min-width:0;background:#171b1b;color:#c4a573;border:1px solid #45433c;border-radius:3px;padding:8px;font:11px system-ui}
+#sampleWheelPanel input{accent-color:#b99b64}
+#samplePlayer .sampler-semi-footer{display:flex;justify-content:flex-start;margin:8px 0 0}
+#samplePlayer .sampler-semi-footer>label{display:flex;align-items:center;justify-content:center;gap:4px;min-width:70px;height:25px;padding:0 8px;border:1px solid #4f514e;border-radius:3px;background:linear-gradient(145deg,#464442,#222424);color:#c7bca8;font:600 11px system-ui}
+#samplePlayer .sampler-semi-footer>label:has(input:checked){color:#72f4a2}
+#samplePlayer .sampler-semi-footer input{position:absolute;opacity:0;width:1px;height:1px}
+</style>
+<script id="soundsculptor-sampler-wheel-ui">(function(){'use strict';
+function init(){const root=document.getElementById('samplePlayer'),row=root?.querySelector('.sample-switch-row'),semi=document.getElementById('dualSemi');if(!row||!semi)return;
+const old=semi.closest('label');const footer=document.createElement('div');footer.className='sampler-semi-footer';if(old)footer.append(old);const route=document.getElementById('sampleRoutingOpen');if(route)route.before(footer);else root.append(footer);
+const open=document.createElement('button');open.type='button';open.id='sampleWheelOpen';open.textContent='WHEEL';open.setAttribute('aria-expanded','false');row.append(open);
+const panel=document.createElement('div');panel.id='sampleWheelPanel';panel.hidden=true;panel.innerHTML='<div class="sampler-wheel-title">SAMPLE WHEEL</div><div class="sampler-wheel-track" role="slider" tabindex="0" aria-label="Sample modulation wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><span class="sampler-wheel-thumb"></span></div><div class="sampler-wheel-options"><label>MODE <select id="sampleWheelMode"><option>OFF</option><option>PITCH</option><option>SPEED A</option><option>SPEED B</option><option>A/B</option><option>GRAIN POS</option></select></label><label><input type="checkbox" id="sampleWheelSpring" checked> SPRING</label><label><input type="checkbox" id="sampleWheelLink"> ROUTE TO PERFORMANCE</label><label><input type="checkbox" id="sampleWheelUni"> UNI</label></div>';
+row.after(panel);const track=panel.querySelector('.sampler-wheel-track'),mode=panel.querySelector('#sampleWheelMode'),spring=panel.querySelector('#sampleWheelSpring'),link=panel.querySelector('#sampleWheelLink'),uni=panel.querySelector('#sampleWheelUni');let value=0,drag=false;
+function send(){const destination=link.checked?'OFF':mode.value;window.dispatchEvent(new CustomEvent('soundsculptor-sampler-wheel',{detail:{mode:destination,value:destination==='OFF'?0:value}}));if(link.checked)window.SoundsculptorPerformance?.setWheelPosition(value);else if(mode.value==='PITCH'){window.soundPitchBend=value*12;window.dispatchEvent(new CustomEvent('soundsculptor-pitch-bend',{detail:{semitones:value*12}}));}}
+function set(v){value=Math.max(uni.checked?0:-1,Math.min(1,v));track.style.setProperty('--wheel-left',(41.5+value*41.5)+'%');track.setAttribute('aria-valuenow',String(Math.round(value*100)));send();}
+function move(e){const r=track.getBoundingClientRect();set(((e.clientX-r.left)/r.width-.5)*2)}
+track.addEventListener('pointerdown',e=>{drag=true;track.setPointerCapture(e.pointerId);move(e)});track.addEventListener('pointermove',e=>{if(drag)move(e)});for(const type of ['pointerup','pointercancel','lostpointercapture'])track.addEventListener(type,()=>{if(!drag)return;drag=false;if(spring.checked)set(0)});
+track.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();set(value+(e.key==='ArrowRight'?.05:-.05))}else if(e.key==='Home'){e.preventDefault();set(0)}});
+for(const input of [mode,link,uni])input.addEventListener('change',()=>set(0));
+open.addEventListener('click',()=>{panel.hidden=!panel.hidden;open.setAttribute('aria-expanded',String(!panel.hidden))});
+window.addEventListener('blur',()=>{if(spring.checked)set(0)});send();}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();</script></body></html>
