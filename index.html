@@ -944,7 +944,7 @@ function snapshot(){return {version:1,connections:save()}}
 function restore(data){if(!data||!data.connections)return false;for(const [id,on] of Object.entries(data.connections))setEnabled(id,!!on);return true}
 window.SoundsculptorRouting={registerPort,registerConnection,setEnabled,listPorts:()=>[...ports.values()],listConnections:()=>[...connections.values()].map(c=>({...c})),snapshot,restore,save};
 const P=registerPort;
-[['sampler.a','audio','out','Sample A'],['sampler.b','audio','out','Sample B'],['sampler.grain','audio','out','Grain'],['sampler.audio','audio','out','Sample mix'],['shaper.audio','audio','in','Sample Shaper'],['output.direct','audio','in','Direct output'],['recorder.audio','audio','in','Recorder'],['fx.audio','audio','in','FX (future)'],['performance.mod','mod','out','Performance wheel'],['lfo.a','mod','out','LFO A'],['lfo.b','mod','out','LFO B'],['sampler.speeda','mod','in','Speed A'],['sampler.speedb','mod','in','Speed B'],['sampler.position','mod','in','Sample position'],['sampler.trigger','trigger','out','Sample trigger'],['sequencer.trigger','trigger','out','Sequencer trigger'],['sampler.slice','trigger','in','Slice trigger']].forEach(([id,type,direction,label])=>P({id,type,direction,label,module:id.split('.')[0]}));
+[['sampler.a','audio','out','Sample A'],['sampler.b','audio','out','Sample B'],['sampler.grain','audio','out','Grain'],['sampler.audio','audio','out','Sample mix'],['shaper.audio','audio','in','Sample Shaper'],['output.direct','audio','in','Direct output'],['recorder.audio','audio','in','Recorder'],['fx.audio','audio','in','FX (future)'],['performance.mod','mod','out','Performance wheel'],['lfo.a','mod','out','LFO A'],['lfo.b','mod','out','LFO B'],['sampler.speeda','mod','in','Speed A'],['sampler.speedb','mod','in','Speed B'],['sampler.balance','mod','in','A/B balance'],['sampler.offset','mod','in','B offset'],['sampler.xcurve','mod','in','X-curve bias'],['sampler.spread','mod','in','A/B spread'],['sampler.position','mod','in','Sample position'],['sampler.trigger','trigger','out','Sample trigger'],['sequencer.trigger','trigger','out','Sequencer trigger'],['sampler.slice','trigger','in','Slice trigger']].forEach(([id,type,direction,label])=>P({id,type,direction,label,module:id.split('.')[0]}));
 const C=registerConnection;
 C({id:'audio.sample.direct',from:'sampler.audio',to:'output.direct',label:'Sample mix → Direct (existing engine)',locked:true,implemented:true,enabled:true});
 C({id:'audio.sample.shaper',from:'sampler.audio',to:'shaper.audio',label:'Sample mix → Shaper (engine route-dependent)',locked:true,implemented:true,enabled:false});
@@ -952,6 +952,7 @@ C({id:'audio.sample.rec',from:'sampler.audio',to:'recorder.audio',label:'Sample 
 C({id:'audio.grain.fx',from:'sampler.grain',to:'fx.audio',label:'Grain → FX (future)',implemented:false,enabled:false});
 C({id:'mod.performance.speeda',from:'performance.mod',to:'sampler.speeda',label:'Wheel → Speed A',implemented:true});
 C({id:'mod.performance.speedb',from:'performance.mod',to:'sampler.speedb',label:'Wheel → Speed B',implemented:true});
+for(const [id,to,label] of [['ab','sampler.balance','A/B crossfade'],['offset','sampler.offset','B offset'],['xcurve','sampler.xcurve','X-curve bias'],['spread','sampler.spread','A/B spread']])C({id:'mod.performance.'+id,from:'performance.mod',to,label:'Wheel → '+label,implemented:true,enabled:false});
 C({id:'mod.lfo.position',from:'lfo.a',to:'sampler.position',label:'LFO A → Position (future)',implemented:false});
 C({id:'trigger.seq.slice',from:'sequencer.trigger',to:'sampler.slice',label:'Sequencer → Slice (future)',implemented:false});
 })();
@@ -1147,9 +1148,37 @@ const xfade={enabled:false,start:.25,end:.75,curve:1,curve2:2,double:false,editC
    case 8:q=(Math.exp(3*p)-1)/(Math.exp(3)-1);break;
    case 9:q=(1-Math.cos(Math.PI*p))/2;break;
   }return [1-q,q];}
-  function fadeWeights(progress){
+      const dualWheel={mode:null,position:0};
+    function dualWheelEnabled(name){return !!window.SoundsculptorRouting?.listConnections().some(c=>c.id==='mod.performance.'+name&&c.enabled&&c.implemented)}
+    function dualWheelValue(name){return dualWheel.mode===name&&dualWheelEnabled(name)?Math.max(-1,Math.min(1,dualWheel.position)):0}
+    function effectiveDualMix(){return clamp01(sample.dualMix+dualWheelValue('ab')*.5)}
+    function effectiveXfadeBias(){return clamp01(xfade.bias+dualWheelValue('xcurve')*.45)}
+    function effectiveDualOffset(){return clamp01(sample.dualOffset+(dualWheelValue('offset')+dualWheelValue('spread'))*.35)}
+    function refreshWheelDualAudio(){
+      if(!ctx)return;
+      const now=ctx.currentTime;
+      if(sample.lfoVoiceA&&sample.lfoVoiceB&&!xfade.enabled){
+        const v=effectiveDualMix();sample.lfoVoiceA.gain.setTargetAtTime(Math.cos(v*Math.PI/2),now,.015);sample.lfoVoiceB.gain.setTargetAtTime(Math.sin(v*Math.PI/2),now,.015);
+      }
+      if(sample.secondSource&&sample.buffer){
+        // Adjust loop boundaries in place. B's active playhead is not restarted.
+        const d=sample.buffer.duration,offset=effectiveDualOffset(),end=Math.max(offset+.0001,offset+(1-offset)*sample.dualEnd);
+        try{sample.secondSource.loopStart=sample.reverseB?Math.max(0,d-end*d):offset*d;
+        sample.secondSource.loopEnd=sample.reverseB?Math.max(sample.secondSource.loopStart+.0001,d-offset*d):Math.min(d,end*d);}catch(e){}
+      }
+      if(xfade.enabled&&xfadeA&&xfadeB&&sample.source){applyXfade(sample.started,now,xfadeA,xfadeB,sample.activeBegin??sample.start,sample.activeEnd??sample.end,sample.rate,sample.source.loop)}
+    }
+    window.addEventListener('soundsculptor-wheel-destination',event=>{
+      const d=event.detail||{};if(d.page!=='DUAL')return;
+      const name={'A/B':'ab','OFFSET':'offset','X-CURVE':'xcurve','SPREAD':'spread'}[d.mode]||null;
+      dualWheel.mode=name;dualWheel.position=Number(d.position)||0;refreshWheelDualAudio();
+    });
+    window.addEventListener('soundsculptor-routing-change',event=>{
+      if(/^mod\.performance\.(ab|offset|xcurve|spread)$/.test(event.detail?.id||''))refreshWheelDualAudio();
+    });
+function fadeWeights(progress){
    let p=clamp01((progress-xfade.start)/Math.max(.001,xfade.end-xfade.start));
-   p=Math.pow(p,Math.pow(4,(xfade.bias-.5)*2));
+   p=Math.pow(p,Math.pow(4,(effectiveXfadeBias()-.5)*2));
    if(!xfade.double)return curvePair(p,xfade.curve);
    if(p<=.5)return curvePair(p*2,xfade.curve);
    const second=curvePair((p-.5)*2,xfade.curve2);
@@ -1159,7 +1188,7 @@ const xfade={enabled:false,start:.25,end:.75,curve:1,curve2:2,double:false,editC
    if(!voiceA||!voiceB||!ctx)return;
    const span=Math.max(.001,regionEnd-regionStart),elapsed=Math.max(0,now-time)*Math.max(.001,rate);
    const progress=clamp01((loop?elapsed%span:Math.min(elapsed,span))/span);
-   const weights=xfade.enabled&&sample.dual?fadeWeights(progress):[Math.cos(sample.dualMix*Math.PI/2),Math.sin(sample.dualMix*Math.PI/2)];
+   const weights=xfade.enabled&&sample.dual?fadeWeights(progress):[Math.cos(effectiveDualMix()*Math.PI/2),Math.sin(effectiveDualMix()*Math.PI/2)];
    voiceA.gain.setTargetAtTime(weights[0],ctx.currentTime,.012);voiceB.gain.setTargetAtTime(weights[1],ctx.currentTime,.012);
   }
   function xfadePhase(){const span=Math.max(.001,(sample.activeEnd??sample.end)-(sample.activeBegin??sample.start));const p=Math.max(0,(ctx.currentTime-sample.started)*Math.max(.001,sample.rate)/span);return sample.source?.loop?p%1:Math.min(1,p); }
@@ -1547,11 +1576,11 @@ for(const [id,key,suffix] of [['grainSize','size',' ms'],['grainDensity','densit
 
 function playSample(when,pitch=0,sliceIndex=null,gateMode=null){if(!sample.buffer||!ctx)return;if(window.soundSampleGranularMode){playGranular(when,pitch,sliceIndex,gateMode);return;}if(sliceIndex!==null){const count=sliceCount(),i=((Math.floor(sliceIndex)%count)+count)%count;pitch+=slicePitches[i]||0;selectedSlice=i;updateSliceDials();}stopSample(true);const src=ctx.createBufferSource();const d=sample.buffer.duration;if((sample.reverse||sample.reverseB)&&!sample.reverseBuffer){const rev=ctx.createBuffer(sample.buffer.numberOfChannels,sample.buffer.length,sample.buffer.sampleRate);for(let c=0;c<rev.numberOfChannels;c++){const from=sample.buffer.getChannelData(c),to=rev.getChannelData(c);for(let i=0;i<from.length;i++)to[i]=from[from.length-1-i]}sample.reverseBuffer=rev}const raw=sample.reverse?sample.reverseBuffer:sample.buffer;let begin=sample.reverse?d-sample.end:sample.start,end=sample.reverse?d-sample.start:sample.end;if(sliceIndex!==null&&(sample.slices||freeSlices)){const edges=regionEdges()||[sample.start,sample.end],count=edges.length-1;const idx=sample.reverse?count-1-(sliceIndex%count):sliceIndex%count;begin=sample.reverse?d-edges[idx+1]:edges[idx];end=sample.reverse?d-edges[idx]:edges[idx+1]}src.buffer=smoothedSampleBuffer(raw,begin,end);src.loop=sliceIndex!==null?false:sample.loop;src.loopStart=0;src.loopEnd=src.buffer.duration;src.playbackRate.value=sample.speed*Math.pow(2,(pitch+(window.soundPitchBend||0))/12);const g=ctx.createGain();g.gain.value=sample.mute?0:sample.level;
 const dualMixNode=ctx.createGain(),voiceA=ctx.createGain();
-voiceA.gain.value=sample.dual?(xfade.enabled?1:Math.cos(sample.dualMix*Math.PI/2)):1;
+voiceA.gain.value=sample.dual?(xfade.enabled?1:Math.cos(effectiveDualMix()*Math.PI/2)):1;
 src.connect(voiceA);const eqA=makeSampleEqChain();if(eqA){voiceA.connect(eqA[0]);eqA[eqA.length-1].connect(dualMixNode);}else voiceA.connect(dualMixNode);sample.lfoVoiceA=voiceA;xfadeA=voiceA;
 let second=null;
-if(sample.dual){second=ctx.createBufferSource();second.buffer=sample.reverseB?sample.reverseBuffer:sample.buffer;second.loop=sample.loopB;second.loopStart=sample.reverseB?Math.max(0,d-bEndAbsolute()*d):sample.dualOffset*d;second.loopEnd=sample.reverseB?Math.max(second.loopStart+.0001,d-sample.dualOffset*d):Math.max(second.loopStart+.0001,bEndAbsolute()*d);second.playbackRate.value=src.playbackRate.value*sample.dualSpeed;
-const voiceB=ctx.createGain();voiceB.gain.value=xfade.enabled?0:Math.sin(sample.dualMix*Math.PI/2);second.connect(voiceB);xfadeB=voiceB;const eqB=makeSampleEqChain();if(eqB){voiceB.connect(eqB[0]);eqB[eqB.length-1].connect(dualMixNode);}else voiceB.connect(dualMixNode);sample.lfoVoiceB=voiceB;}
+if(sample.dual){second=ctx.createBufferSource();second.buffer=sample.reverseB?sample.reverseBuffer:sample.buffer;second.loop=sample.loopB;second.loopStart=sample.reverseB?Math.max(0,d-bEndAbsolute()*d):effectiveDualOffset()*d;second.loopEnd=sample.reverseB?Math.max(second.loopStart+.0001,d-effectiveDualOffset()*d):Math.max(second.loopStart+.0001,bEndAbsolute()*d);second.playbackRate.value=src.playbackRate.value*sample.dualSpeed;
+const voiceB=ctx.createGain();voiceB.gain.value=xfade.enabled?0:Math.sin(effectiveDualMix()*Math.PI/2);second.connect(voiceB);xfadeB=voiceB;const eqB=makeSampleEqChain();if(eqB){voiceB.connect(eqB[0]);eqB[eqB.length-1].connect(dualMixNode);}else voiceB.connect(dualMixNode);sample.lfoVoiceB=voiceB;}
 let signal=connectMixTone(dualMixNode,ctx);
 if($('sampleRing').checked){const carrier=ctx.createOscillator(),ring=ctx.createGain();carrier.type='sine';carrier.frequency.value=(window.soundOscAFrequency?window.soundOscAFrequency():110);ring.gain.value=0;carrier.connect(ring.gain);signal.connect(ring);signal=ring;carrier.start(when);sample.ringOsc=carrier;sample.ringGain=ring}
 const env=sample.env||ctx.createGain();if(!sample.env){env.gain.value=0;sample.env=env}signal.connect(env);env.connect(g);const at=Math.max(ctx.currentTime,when),a=sample.amp.attack,dec=sample.amp.decay,sus=sample.amp.sustain;env.gain.cancelScheduledValues(at);env.gain.setValueAtTime(.00001,at);env.gain.setTargetAtTime(1,at,Math.max(.0003,a/5));env.gain.setValueAtTime(1,at+a);env.gain.setTargetAtTime(Math.max(.00001,sus),at+a,Math.max(.0003,dec/5));const performanceVoice=ctx.createGain();performanceVoice.gain.value=window.soundPerformanceGain||1;g.connect(performanceVoice);window.addEventListener("soundsculptor-performance",e=>{try{performanceVoice.gain.setTargetAtTime(e.detail.gain,ctx.currentTime,.018)}catch(_){}});performanceVoice.connect(getSampleCaptureBus());const taps=window.soundSampleInputs||{};
@@ -1747,8 +1776,8 @@ function updateSpeedLfos(){if(!ctx)return;updateEqModulation(ctx.currentTime);if
  const t=ctx.currentTime,bend=Math.pow(2,(window.soundPitchBend||0)/12);
  const chainFactors=lfoChainFactors(t);
  const ringGain=(l,i)=>{if(!l.ring||!l.rate)return 1;const phase=2*Math.PI*l.rate*Math.max(0,t-l.origin-l.delay);return t<l.origin+l.delay?1:Math.max(0,Math.min(1,1-chainFactors[i]*(.5-.5*Math.sin(phase))));};
- if(sample.lfoVoiceA)sample.lfoVoiceA.gain.setTargetAtTime((xfade.enabled&&sample.dual?fadeWeights(xfadePhase())[0]:(sample.dual?Math.cos(sample.dualMix*Math.PI/2):1))*ringGain(speedLfos[0],0),t,.008);
- if(sample.lfoVoiceB)sample.lfoVoiceB.gain.setTargetAtTime((xfade.enabled&&sample.dual?fadeWeights(xfadePhase())[1]:Math.sin(sample.dualMix*Math.PI/2))*ringGain(speedLfos[1],1),t,.008);
+ if(sample.lfoVoiceA)sample.lfoVoiceA.gain.setTargetAtTime((xfade.enabled&&sample.dual?fadeWeights(xfadePhase())[0]:(sample.dual?Math.cos(effectiveDualMix()*Math.PI/2):1))*ringGain(speedLfos[0],0),t,.008);
+ if(sample.lfoVoiceB)sample.lfoVoiceB.gain.setTargetAtTime((xfade.enabled&&sample.dual?fadeWeights(xfadePhase())[1]:Math.sin(effectiveDualMix()*Math.PI/2))*ringGain(speedLfos[1],1),t,.008);
  const base=sample.rate||sample.speed;
  sample.source.playbackRate.setTargetAtTime(Math.max(.001,base*bend*(speedLfos[0].pitch?speedLfoValue(speedLfos[0],t,chainFactors[0]):1)),t,.012);
  if(sample.secondSource)sample.secondSource.playbackRate.setTargetAtTime(Math.max(.001,base*sample.dualSpeed*bend*(speedLfos[1].pitch?speedLfoValue(speedLfos[1],t,chainFactors[1]):1)),t,.012);
@@ -2012,14 +2041,14 @@ sampleDial('sampleZoom',0,v=>{fixedWaveCenter=sample.buffer?wavePlayhead():null;
   src.buffer=b;src.playbackRate.value=rate;
     // Both playback heads are mixed BEFORE the shared envelope and processing chain.
     const dualBus=offline.createGain(),voiceA=offline.createGain();
-    voiceA.gain.value=sample.dual?Math.cos(sample.dualMix*Math.PI/2):1;
+    voiceA.gain.value=sample.dual?Math.cos(effectiveDualMix()*Math.PI/2):1;
     src.connect(voiceA).connect(dualBus);
     let voiceB=null;
     if(sample.dual){
      voiceB=offline.createBufferSource();voiceB.buffer=source;voiceB.playbackRate.value=rate*sample.dualSpeed;
      // Wrap the offset head inside the selected sample region for the full render duration.
      voiceB.loop=true;voiceB.loopStart=sample.dualOffset*source.duration;voiceB.loopEnd=bEndAbsolute()*source.duration;
-     const bGain=offline.createGain();bGain.gain.value=Math.sin(sample.dualMix*Math.PI/2);
+     const bGain=offline.createGain();bGain.gain.value=Math.sin(effectiveDualMix()*Math.PI/2);
        if(xfade.enabled){const steps=Math.max(32,Math.min(2048,Math.ceil(seconds*100)));for(let i=0;i<=steps;i++){const t=i/steps*seconds;const p=clamp01(t/Math.max(.001,seconds));const weights=fadeWeights(p);voiceA.gain.setValueAtTime(weights[0],t);bGain.gain.setValueAtTime(weights[1],t);}}
      voiceB.connect(bGain).connect(dualBus);
     }
