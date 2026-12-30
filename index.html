@@ -1033,7 +1033,7 @@ main.app > section.imported-control-module input[type=range]{width:100%;accent-c
 #samplePlayer #sampleSlicePanel .slice-banks button{appearance:none;border:0!important;background:none!important;box-shadow:none!important;padding:5px 2px;color:#81735d;font:600 12px system-ui;min-width:18px}
 #samplePlayer #sampleSlicePanel .slice-banks button.active{color:#d7b778!important}
 #sampleSlicePanel .slice-pad-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;margin:0 0 17px}
-#samplePlayer #sampleSlicePanel .slice-pad-grid button{position:relative;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:flex-end;width:100%;height:clamp(35px,8vw,62px);min-height:35px;padding:0 8px 5px;border:1px solid #454a47!important;border-radius:3px!important;background:#292c2a!important;box-shadow:inset 0 2px 4px #1b1e1c!important;color:#777d7c!important;font:600 11px system-ui!important;touch-action:none;user-select:none}
+#samplePlayer #sampleSlicePanel .slice-pad-grid button{position:relative;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:flex-end;width:100%;height:clamp(35px,8vw,62px);min-height:35px;padding:0 8px 5px;border:1px solid #383d3a!important;border-radius:3px!important;background:#171918!important;box-shadow:inset 0 2px 3px #101211!important;color:#777d7c!important;font:600 11px system-ui!important;touch-action:none;user-select:none}
 #samplePlayer #sampleSlicePanel .slice-pad-grid button.assigned{color:#c9a76d!important}
 #samplePlayer #sampleSlicePanel .slice-pad-grid button.selected{outline:1px solid #718ea3!important;outline-offset:-1px}
 #samplePlayer #sampleSlicePanel .slice-pad-grid button:active{background:#363b37!important}
@@ -2532,29 +2532,31 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
     const padGrid=slicePanel.querySelector('.slice-pad-grid'),padStatus=document.getElementById('status');
     const bankButtons=[...slicePanel.querySelectorAll('.slice-banks button')],padModeButton=slicePanel.querySelector('#sliceModeCycle');
     function stopPad(){if(sample.source){try{sample.source.stop()}catch(e){}sample.source=null;}if(sample.secondSource){try{sample.secondSource.stop()}catch(e){}sample.secondSource=null;}loopPad=-1;holdPad=-1;}
-    function triggerPad(n){slot=n%8;const m=memory[n];padGrid.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',Number(b.dataset.memory)===n));if(viewOn)drawPadView();if(!m){padStatus.textContent='Pad '+('ABCD'[bank])+(slot+1)+' empty. SET to assign.';return false;}if(m.buffer!==sample.buffer){padStatus.textContent='Pad belongs to another sample';return false;}if(window.soundSampleGranularMode){padStatus.textContent='Pad playback unavailable in GRAIN mode';return false;}if(!ready())return false;stopPad();const audio=ctx;if(!audio)return false;playSample(audio.currentTime+.008,m.pitch,null,padMode===2?'LOOP':'ONE SHOT',m.start,m.end,m.level);if(padMode===2)loopPad=n;else if(padMode===0)holdPad=n;padStatus.textContent='Playing '+('ABCD'[bank])+(slot+1);return true;}
+    function triggerPad(n){slot=n%8;const m=memory[n];padGrid.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',Number(b.dataset.memory)===n));drawPadView();if(!m){padStatus.textContent='Pad '+('ABCD'[bank])+(slot+1)+' empty. SET to assign.';return false;}if(m.buffer!==sample.buffer){padStatus.textContent='Pad belongs to another sample';return false;}if(window.soundSampleGranularMode){padStatus.textContent='Pad playback unavailable in GRAIN mode';return false;}if(!ready())return false;stopPad();const audio=ctx;if(!audio)return false;playSample(audio.currentTime+.008,m.pitch,null,padMode===2?'LOOP':'ONE SHOT',m.start,m.end,m.level);if(padMode===2)loopPad=n;else if(padMode===0)holdPad=n;padStatus.textContent='Playing '+('ABCD'[bank])+(slot+1);return true;}
     function renderPads(){bankButtons.forEach((button,i)=>{button.classList.toggle('active',i===bank);button.setAttribute('aria-pressed',String(i===bank));});padGrid.replaceChildren();for(let i=0;i<8;i++){const n=bank*8+(i<4?i+4:i-4),button=document.createElement('button');button.type='button';button.textContent=String(n+1);button.dataset.memory=n;button.classList.toggle('assigned',!!memory[n]);button.classList.toggle('selected',slot===n%8);button.setAttribute('aria-label','Bank '+('ABCD'[bank])+' pad '+(n+1));button.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();button.setPointerCapture?.(e.pointerId);if(padMode===2&&loopPad===n){stopPad();button.classList.remove('playing');return;}triggerPad(n);});button.addEventListener('pointerup',()=>{if(padMode===0&&holdPad===n)stopPad();});button.addEventListener('pointercancel',()=>{if(padMode===0&&holdPad===n)stopPad();});button.addEventListener('lostpointercapture',()=>{if(padMode===0&&holdPad===n)stopPad();});button.addEventListener('click',e=>{if(e.detail===0){if(padMode===2&&loopPad===n)stopPad();else triggerPad(n);}});padGrid.append(button);}}
     // Preview is a temporary overlay, leaving the editable waveform and markers untouched.
     const originalWave=document.getElementById('sampleWave');
     const viewCanvas=document.createElement('canvas');viewCanvas.id='sliceViewCanvas';viewCanvas.width=originalWave.width;viewCanvas.height=originalWave.height;viewCanvas.hidden=true;
     originalWave.parentElement.style.position='relative';originalWave.insertAdjacentElement('afterend',viewCanvas);
-    function drawPadView(){const m=memory[bank*8+slot];viewCanvas.hidden=!viewOn||!m||m.buffer!==sample.buffer;if(viewCanvas.hidden)return;
+    function drawPadView(){const m=memory[bank*8+slot];viewCanvas.hidden=!m||m.buffer!==sample.buffer;if(viewCanvas.hidden)return;
       const canvasRect=originalWave.getBoundingClientRect(),parentRect=originalWave.parentElement.getBoundingClientRect();
       viewCanvas.style.left=(canvasRect.left-parentRect.left)+'px';viewCanvas.style.top=(canvasRect.top-parentRect.top)+'px';
       viewCanvas.style.width=canvasRect.width+'px';viewCanvas.style.height=canvasRect.height+'px';
       const c=viewCanvas.getContext('2d'),w=viewCanvas.width,h=viewCanvas.height,buf=m.buffer,data=buf.getChannelData(0),sr=buf.sampleRate;
       c.clearRect(0,0,w,h);if(!w||!h)return;
-      const visibleStart=waveViewStart(),visibleDuration=buf.duration/Math.max(1,sample.zoom||1),visibleEnd=visibleStart+visibleDuration;
-      const left=Math.max(0,Math.floor((m.start-visibleStart)/visibleDuration*w));
-      const right=Math.min(w,Math.ceil((m.end-visibleStart)/visibleDuration*w));
-      if(right<=left)return;
-      c.save();c.beginPath();c.rect(left,0,right-left,h);c.clip();c.strokeStyle='#ef9b47';c.lineWidth=1.5;c.beginPath();
-      for(let x=left;x<right;x++){const t0=visibleStart+x/w*visibleDuration,t1=visibleStart+(x+1)/w*visibleDuration;
-        const lo=Math.max(0,Math.floor(Math.max(m.start,t0)*sr)),hi=Math.min(data.length,Math.ceil(Math.min(m.end,t1)*sr));
+      const visibleStart=waveViewStart(),visibleDuration=buf.duration/Math.max(1,sample.zoom||1);
+      const left=Math.max(0,Math.min(w,(m.start-visibleStart)/visibleDuration*w));
+      const right=Math.max(0,Math.min(w,(m.end-visibleStart)/visibleDuration*w));
+      if(right>left){c.fillStyle='rgba(255,145,47,.22)';c.fillRect(left,0,right-left,h);}
+      if(!viewOn)return;
+      c.save();c.beginPath();c.rect(0,0,w,h);c.clip();c.strokeStyle='rgba(255,157,62,.65)';c.lineWidth=1.5;c.beginPath();
+      const duration=Math.max(.000001,m.end-m.start);
+      for(let x=0;x<w;x++){const t0=m.start+x/w*duration,t1=m.start+(x+1)/w*duration;
+        const lo=Math.max(0,Math.floor(t0*sr)),hi=Math.min(data.length,Math.ceil(t1*sr));
         let min=0,max=0;for(let j=lo;j<hi;j++){const v=data[j];if(v<min)min=v;if(v>max)max=v;}
         c.moveTo(x,h/2-max*h*.44);c.lineTo(x,h/2-min*h*.44);
       }c.stroke();c.restore();}
-    window.addEventListener('resize',()=>{if(viewOn)drawPadView();});
+    window.addEventListener('resize',drawPadView);
     const viewButton=slicePanel.querySelector('#slicePadView');viewButton.addEventListener('click',()=>{viewOn=!viewOn;viewButton.classList.toggle('active',viewOn);viewButton.setAttribute('aria-pressed',String(viewOn));drawPadView();});
     slicePanel.querySelector('#slicePadAuto').addEventListener('click',()=>{if(!sample.buffer){padStatus.textContent='Import a sample first';return;}
       const start=Math.max(0,sample.start),end=Math.min(sample.buffer.duration,sample.end);if(end<=start)return;
