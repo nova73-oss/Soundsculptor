@@ -944,7 +944,7 @@ function snapshot(){return {version:1,connections:save()}}
 function restore(data){if(!data||!data.connections)return false;for(const [id,on] of Object.entries(data.connections))setEnabled(id,!!on);return true}
 window.SoundsculptorRouting={registerPort,registerConnection,setEnabled,listPorts:()=>[...ports.values()],listConnections:()=>[...connections.values()].map(c=>({...c})),snapshot,restore,save};
 const P=registerPort;
-[['sampler.a','audio','out','Sample A'],['sampler.b','audio','out','Sample B'],['sampler.grain','audio','out','Grain'],['sampler.audio','audio','out','Sample mix'],['shaper.audio','audio','in','Sample Shaper'],['output.direct','audio','in','Direct output'],['recorder.audio','audio','in','Recorder'],['fx.audio','audio','in','FX (future)'],['performance.mod','mod','out','Performance wheel'],['lfo.a','mod','out','LFO A'],['lfo.b','mod','out','LFO B'],['sampler.speeda','mod','in','Speed A'],['sampler.speedb','mod','in','Speed B'],['sampler.balance','mod','in','A/B balance'],['sampler.offset','mod','in','B offset'],['sampler.xcurve','mod','in','X-curve bias'],['sampler.spread','mod','in','A/B spread'],['sampler.position','mod','in','Sample position'],['sampler.trigger','trigger','out','Sample trigger'],['sequencer.trigger','trigger','out','Sequencer trigger'],['sampler.slice','trigger','in','Slice trigger']].forEach(([id,type,direction,label])=>P({id,type,direction,label,module:id.split('.')[0]}));
+[['sampler.a','audio','out','Sample A'],['sampler.b','audio','out','Sample B'],['sampler.grain','audio','out','Grain'],['sampler.audio','audio','out','Sample mix'],['shaper.audio','audio','in','Sample Shaper'],['output.direct','audio','in','Direct output'],['recorder.audio','audio','in','Recorder'],['fx.audio','audio','in','FX (future)'],['performance.mod','mod','out','Performance wheel'],['lfo.a','mod','out','LFO A'],['lfo.b','mod','out','LFO B'],['sampler.speeda','mod','in','Speed A'],['sampler.speedb','mod','in','Speed B'],['sampler.balance','mod','in','A/B balance'],['sampler.offset','mod','in','B offset'],['sampler.xcurve','mod','in','X-curve bias'],['sampler.spread','mod','in','A/B spread'],['grain.position','mod','in','Grain position'],['grain.size','mod','in','Grain size'],['grain.density','mod','in','Grain density'],['grain.spray','mod','in','Grain spray'],['grain.jitter','mod','in','Grain jitter'],['grain.morph','mod','in','Grain morph'],['sampler.position','mod','in','Sample position'],['sampler.trigger','trigger','out','Sample trigger'],['sequencer.trigger','trigger','out','Sequencer trigger'],['sampler.slice','trigger','in','Slice trigger']].forEach(([id,type,direction,label])=>P({id,type,direction,label,module:id.split('.')[0]}));
 const C=registerConnection;
 C({id:'audio.sample.direct',from:'sampler.audio',to:'output.direct',label:'Sample mix → Direct (existing engine)',locked:true,implemented:true,enabled:true});
 C({id:'audio.sample.shaper',from:'sampler.audio',to:'shaper.audio',label:'Sample mix → Shaper (engine route-dependent)',locked:true,implemented:true,enabled:false});
@@ -953,6 +953,7 @@ C({id:'audio.grain.fx',from:'sampler.grain',to:'fx.audio',label:'Grain → FX (f
 C({id:'mod.performance.speeda',from:'performance.mod',to:'sampler.speeda',label:'Wheel → Speed A',implemented:true});
 C({id:'mod.performance.speedb',from:'performance.mod',to:'sampler.speedb',label:'Wheel → Speed B',implemented:true});
 for(const [id,to,label] of [['ab','sampler.balance','A/B crossfade'],['offset','sampler.offset','B offset'],['xcurve','sampler.xcurve','X-curve bias'],['spread','sampler.spread','A/B spread']])C({id:'mod.performance.'+id,from:'performance.mod',to,label:'Wheel → '+label,implemented:true,enabled:false});
+for(const name of ['position','size','density','spray','jitter','morph'])C({id:'mod.performance.grain.'+name,from:'performance.mod',to:'grain.'+name,label:'Wheel → GRAIN '+name.toUpperCase(),implemented:true,enabled:false});
 C({id:'mod.lfo.position',from:'lfo.a',to:'sampler.position',label:'LFO A → Position (future)',implemented:false});
 C({id:'trigger.seq.slice',from:'sequencer.trigger',to:'sampler.slice',label:'Sequencer → Slice (future)',implemented:false});
 })();
@@ -1356,6 +1357,23 @@ let sliceEnvTimer=null,sliceEnvNext=0;
  let grainPositionFraction=0;
   let fixedWaveCenter=null;
 const grainSettings={size:120,density:18,spray:10,jitter:0};
+  // Non-destructive grain modulation: base values remain owned by their dials.
+  const grainWheel={mode:null,position:0};
+  function grainWheelActive(key){return grainWheel.mode===key&&!!window.SoundsculptorRouting?.listConnections().some(c=>c.id==='mod.performance.grain.'+key&&c.enabled&&c.implemented)}
+  function grainEffective(){
+    const p=Math.max(-1,Math.min(1,grainWheel.position));
+    const morph=grainWheelActive('morph')?p:0;
+    const value=(key,base,scale,lo,hi)=>Math.max(lo,Math.min(hi,base+((grainWheelActive(key)?p:0)+morph)*scale));
+    return {size:value('size',grainSettings.size,180,10,500),density:value('density',grainSettings.density,20,1,60),spray:value('spray',grainSettings.spray,45,0,100),jitter:value('jitter',grainSettings.jitter,45,0,100),position:Math.max(0,Math.min(1,grainPositionFraction+(grainWheelActive('position')?p*.5:0)+morph*.2))};
+  }
+  window.addEventListener('soundsculptor-wheel-destination',e=>{
+    const d=e.detail||{};if(d.page!=='GRAIN'){grainWheel.mode=null;grainWheel.position=0;return;}
+    grainWheel.mode=({'POSITION':'position','SIZE':'size','DENSITY':'density','SPRAY':'spray','JITTER':'jitter','MORPH':'morph'})[d.mode]||null;
+    grainWheel.position=Number(d.position)||0;
+    if(grainBus&&sample.buffer){const g=grainEffective();grainCursor=sample.start+(sample.end-sample.start)*g.position;}
+  });
+  window.addEventListener('soundsculptor-routing-change',e=>{if(/^mod\.performance\.grain\./.test(e.detail?.id||'')&&!e.detail.enabled){grainWheel.position=0;}});
+
   let grainTakeActive=false,grainTakeProcessor=null,grainTakeSilence=null,grainTakeChunks=[],grainTakeFrames=0,grainTakeCount=0,grainTakeSaving=false;
   const grainPad=$('grainCapturePad'),grainRec=$('grainCaptureRec');
   const grainCaptureRow=$('grainCaptureRow');
@@ -1520,28 +1538,28 @@ function playGranular(when,pitch=0,sliceIndex=null,gateMode=null){
  envelope.gain.setValueAtTime(.00001,at0);envelope.gain.linearRampToValueAtTime(1,at0+a);
  envelope.gain.linearRampToValueAtTime(Math.max(.00001,sample.amp.sustain),at0+a+d);
  const eq=makeSampleEqChain();const grainOut=eq?eq[eq.length-1]:envelope;if(eq)envelope.connect(eq[0]);grainOut.connect(getSampleCaptureBus());grainOut.connect(window.soundFxEnabled&&window.soundFxEnabled()?window.soundFxMasterInput:ctx.destination);grainCaptureTap=grainOut;
- const epoch=++grainEpoch;grainCursor=begin+(end-begin)*grainPositionFraction;grainCursorB=sample.dualOffset*b.duration;grainGateLoop=gateMode==='HOLD'||gateMode==='LATCH'||(gateMode===null&&sample.loop);
+ const epoch=++grainEpoch;grainCursor=begin+(end-begin)*grainEffective().position;grainCursorB=sample.dualOffset*b.duration;grainGateLoop=gateMode==='HOLD'||gateMode==='LATCH'||(gateMode===null&&sample.loop);
  const voiceA=ctx.createGain(),voiceB=ctx.createGain();voiceA.connect(bus);voiceB.connect(bus);
  const updateGrainMix=()=>{const angle=sample.dual?Math.max(0,Math.min(1,sample.dualMix))*Math.PI/2:0;const progress=clamp01((grainCursor-begin)/Math.max(.001,end-begin));const weights=xfade.enabled&&sample.dual?fadeWeights(progress):[Math.cos(angle),Math.sin(angle)];voiceA.gain.value=weights[0];voiceB.gain.value=sample.dual?weights[1]:0;};
  const tick=()=>{if(epoch!==grainEpoch||!grainBus||!ctx)return;
  updateGrainMix();
  if(!grainGateLoop && grainCursor>=end){if(grainTimer!==null){clearInterval(grainTimer);grainTimer=null;}const release=Math.max(.005,sample.amp.release);envelope.gain.cancelScheduledValues(ctx.currentTime);envelope.gain.setTargetAtTime(.00001,ctx.currentTime,release/4);grainReleaseTimer=setTimeout(()=>{if(epoch===grainEpoch)stopGranular();},Math.ceil((release+.1)*1000));return;}
- const now=ctx.currentTime,rate=Math.max(.01,sample.speed)*Math.pow(2,(pitch+(window.soundPitchBend||0))/12),size=Math.max(.01,grainSettings.size/1000),period=1/Math.max(1,grainSettings.density);
- const start=Math.max(now,when||now),spread=(end-begin)*grainSettings.spray/100,random=(Math.random()*2-1)*spread;
+ const now=ctx.currentTime,rate=Math.max(.01,sample.speed)*Math.pow(2,(pitch+(window.soundPitchBend||0))/12),size=Math.max(.01,grainEffective().size/1000),period=1/Math.max(1,grainEffective().density);
+ const start=Math.max(now,when||now),spread=(end-begin)*grainEffective().spray/100,random=(Math.random()*2-1)*spread;
  const offset=Math.max(begin,Math.min(end-.001,grainCursor+random));
  const available=Math.max(.005,(end-offset)/rate);const duration=Math.min(size,available);
  const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=sample.reverse?sample.reverseBuffer:b;src.playbackRate.value=rate;
- const jitter=(Math.random()*2-1)*period*grainSettings.jitter/100;const at=Math.max(now,start+jitter);
+ const jitter=(Math.random()*2-1)*period*grainEffective().jitter/100;const at=Math.max(now,start+jitter);
  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(1,at+duration*.5);gain.gain.linearRampToValueAtTime(0,at+duration);
  src.connect(gain);gain.connect(voiceA);src.start(at,sample.reverse?Math.max(0,b.duration-offset-duration*rate):offset,duration*rate);src.stop(at+duration+.005);grainSources.push(src);src.onended=()=>{grainSources=grainSources.filter(v=>v!==src);try{src.disconnect();gain.disconnect()}catch(_){}};
  if(sample.dual){
    const bRate=Math.max(.01,rate*Math.max(.01,sample.dualSpeed));
-   const bSpread=b.duration*grainSettings.spray/100;
+   const bSpread=b.duration*grainEffective().spray/100;
    const bOriginal=Math.max(0,Math.min(b.duration-.001,grainCursorB+(Math.random()*2-1)*bSpread));
    const bOffset=sample.reverseB?Math.max(0,b.duration-bOriginal-.001):bOriginal;
    const bDuration=Math.min(size,Math.max(.005,(b.duration-bOffset)/bRate));
    const bSrc=ctx.createBufferSource(),bGain=ctx.createGain();bSrc.buffer=sample.reverseB?sample.reverseBuffer:b;bSrc.playbackRate.value=bRate;
-   const bAt=Math.max(now,start+(Math.random()*2-1)*period*grainSettings.jitter/100);
+   const bAt=Math.max(now,start+(Math.random()*2-1)*period*grainEffective().jitter/100);
    bGain.gain.setValueAtTime(0,bAt);bGain.gain.linearRampToValueAtTime(1,bAt+bDuration*.5);bGain.gain.linearRampToValueAtTime(0,bAt+bDuration);
    bSrc.connect(bGain);bGain.connect(voiceB);bSrc.start(bAt,bOffset,bDuration*bRate);bSrc.stop(bAt+bDuration+.005);
    grainSources.push(bSrc);bSrc.onended=()=>{grainSources=grainSources.filter(v=>v!==bSrc);try{bSrc.disconnect();bGain.disconnect()}catch(_){}};
@@ -1554,7 +1572,7 @@ function playGranular(when,pitch=0,sliceIndex=null,gateMode=null){
  if(grainCursor>=end){if(grainGateLoop)grainCursor=begin+(grainCursor-begin)%(end-begin);else grainCursor=end;}
  if(grainCursor<begin){if(grainGateLoop)grainCursor=end-((begin-grainCursor)%(end-begin));else grainCursor=begin;}
  };
- tick();if(grainBus&&epoch===grainEpoch)grainTimer=setInterval(tick,1000/Math.max(1,grainSettings.density));
+ tick();if(grainBus&&epoch===grainEpoch)grainTimer=setInterval(tick,1000/Math.max(1,grainEffective().density));
  sample.activeSlice=sliceIndex;drawSample();
 }
 window.soundSampleGranularMode=false;
@@ -2548,6 +2566,7 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
       const target=pageIndex===2?({'SPEED A':'sampleSpeed','SPEED B':'dualSpeed','A/B':'dualMix','OFFSET':'dualOffset','X-CURVE':'xcurveMode','SPREAD':'dualOffset'}[mode]):({'POSITION':'grainPosition','SIZE':'grainSize','DENSITY':'grainDensity','SPRAY':'grainSpray','JITTER':'grainJitter','MORPH':'grainPosition'}[mode]);
       window.dispatchEvent(new CustomEvent('soundsculptor-wheel-destination',{detail:{page:pages[pageIndex],mode,target,position}}));
     }}
+    window.dispatchEvent(new CustomEvent('soundsculptor-wheel-destination',{detail:{page:pages[pageIndex],mode:pageIndex===3?wheelSelections[3]:null,position:pageIndex===3?position:0}}));
     window.dispatchEvent(new CustomEvent('soundsculptor-wheel-eq',{detail:{mode:pageIndex===1?(eqMode||'EQ'):'EQ',position:pageIndex===1?position:0}}));
     window.soundPerformanceGain=gain;
   window.dispatchEvent(new CustomEvent('soundsculptor-performance',{detail:{gain,db:gain>0?20*Math.log10(gain):-90}}));
