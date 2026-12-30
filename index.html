@@ -2549,7 +2549,14 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
       for(let x=0;x<w;x++){const lo=Math.max(0,Math.floor((m.start+x/w*duration)*sr));const hi=Math.min(data.length,Math.ceil((m.start+(x+1)/w*duration)*sr));
         let min=0,max=0;for(let j=lo;j<hi;j++){const v=data[j];if(v<min)min=v;if(v>max)max=v;}
         c.moveTo(x,h/2-max*h*.44);c.lineTo(x,h/2-min*h*.44);
-      }c.stroke();c.restore();};
+      }c.stroke();c.restore();
+      // End-anchored fade guide: full level until the fade starts, zero at the right edge.
+      const fade=Math.max(0,Math.min(1,Number(m.fade)||0));
+      if(fade>0){const x0=w*(1-fade),top=h*.08,bottom=h*.92,mid=h/2;
+        c.save();c.fillStyle='rgba(255,148,49,.10)';c.beginPath();c.moveTo(x0,top);c.lineTo(w,mid);c.lineTo(x0,bottom);c.closePath();c.fill();
+        c.strokeStyle='rgba(255,179,90,.94)';c.lineWidth=1.8;c.setLineDash([5,3]);
+        c.beginPath();c.moveTo(x0,top);c.lineTo(w,mid);c.moveTo(x0,bottom);c.lineTo(w,mid);c.stroke();c.setLineDash([]);c.restore();}
+    };
     function drawPadView(){const m=memory[bank*8+slot];viewCanvas.hidden=viewOn||!m||m.buffer!==sample.buffer;if(viewCanvas.hidden)return;
       const canvasRect=originalWave.getBoundingClientRect(),parentRect=originalWave.parentElement.getBoundingClientRect();
       viewCanvas.style.left=(canvasRect.left-parentRect.left)+'px';viewCanvas.style.top=(canvasRect.top-parentRect.top)+'px';
