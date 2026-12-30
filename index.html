@@ -2459,8 +2459,8 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
   ampModes.appendChild(b);
  }
    modes.appendChild(vibButton);
-   const masterOpen=document.createElement('button');masterOpen.type='button';masterOpen.id='wheelModMasterOpen';masterOpen.textContent='MOD MASTER  ▾';presetBar.insertAdjacentElement('beforebegin',masterOpen);
-     const masterOverlay=document.createElement('div');masterOverlay.id='wheelModMasterOverlay';masterOverlay.hidden=true;masterOverlay.innerHTML='<div class="wheel-master-dialog" role="dialog" aria-modal="true" aria-label="Mod wheel master presets"><div class="wheel-master-head"><strong>MOD MASTER PRESETS</strong><button type="button" data-close>CLOSE</button></div><div class="wheel-master-list"></div><div class="wheel-master-actions"><button type="button" data-save>SAVE AS</button><button type="button" data-delete>DELETE SAVED</button></div></div>';document.body.append(masterOverlay);
+   const masterOpen=document.createElement('button');masterOpen.type='button';masterOpen.id='wheelModMasterOpen';masterOpen.textContent='MOD WHEEL MASTER  ▾';presetBar.insertAdjacentElement('beforebegin',masterOpen);
+     const masterOverlay=document.createElement('div');masterOverlay.id='wheelModMasterOverlay';masterOverlay.hidden=true;masterOverlay.innerHTML='<div class="wheel-master-dialog" role="dialog" aria-modal="true" aria-label="Mod wheel master presets"><div class="wheel-master-head"><strong>MOD WHEEL MASTER PRESETS</strong><button type="button" data-close>CLOSE</button></div><div class="wheel-master-list"></div><div class="wheel-master-actions"><button type="button" data-save>SAVE AS</button><button type="button" data-delete>DELETE SAVED</button></div></div>';document.body.append(masterOverlay);
      const masterList=masterOverlay.querySelector('.wheel-master-list'),masterKey='soundsculptor.wheel.master.v1';let masterUsers={};try{const saved=JSON.parse(localStorage.getItem(masterKey)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))masterUsers=saved;}catch(_){}
      const masterFactories={'DEFAULT':{page:0,eq:null,amp:null,span:12,preset:0,spring:true,uni:false,fit:false,pitch:true},'CHROMATIC':{page:0,eq:null,amp:null,span:12,preset:1,spring:true,uni:false,fit:false,pitch:true},'EQ SWEEP':{page:1,eq:'SWEEP',amp:null,span:12,preset:0,spring:true,uni:false,fit:false,pitch:false},'EQ SPARKS':{page:1,eq:'SPARKS',amp:null,span:12,preset:0,spring:true,uni:false,fit:false,pitch:false}};
      let masterSelection='';
@@ -2777,7 +2777,7 @@ for(const id of ['tempo','step','patternLength']){const dial=document.getElement
  if(!track||!title||!wheel||!presets||!leds)return;
  // Move original nodes, not clones: existing touch, LED and preset handlers remain attached.
  const header=document.createElement('div');header.className='sample-wheel-header';
- title.insertAdjacentElement('afterend',header);header.append(presets);if(ampModes)header.append(ampModes);header.append(wheel,leds);
+ title.insertAdjacentElement('afterend',header);const wheelMaster=document.getElementById('wheelModMasterOpen');if(wheelMaster)header.append(wheelMaster);header.append(presets);if(ampModes)header.append(ampModes);header.append(wheel,leds);
  // Keep internal audio references valid but remove the ROUTING and RING controls from the UI.
  const routing=track.querySelector('.sample-routing');
  if(routing){const storage=document.createElement('div');storage.id='sampleLegacyAudioCompatibility';storage.hidden=true;
