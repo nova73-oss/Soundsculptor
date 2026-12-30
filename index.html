@@ -950,8 +950,8 @@ C({id:'audio.sample.direct',from:'sampler.audio',to:'output.direct',label:'Sampl
 C({id:'audio.sample.shaper',from:'sampler.audio',to:'shaper.audio',label:'Sample mix → Shaper (engine route-dependent)',locked:true,implemented:true,enabled:false});
 C({id:'audio.sample.rec',from:'sampler.audio',to:'recorder.audio',label:'Sample mix → Recorder (engine-dependent)',locked:true,implemented:true,enabled:false});
 C({id:'audio.grain.fx',from:'sampler.grain',to:'fx.audio',label:'Grain → FX (future)',implemented:false,enabled:false});
-C({id:'mod.performance.speeda',from:'performance.mod',to:'sampler.speeda',label:'Wheel → Speed A (future)',implemented:false});
-C({id:'mod.performance.speedb',from:'performance.mod',to:'sampler.speedb',label:'Wheel → Speed B (future)',implemented:false});
+C({id:'mod.performance.speeda',from:'performance.mod',to:'sampler.speeda',label:'Wheel → Speed A',implemented:true});
+C({id:'mod.performance.speedb',from:'performance.mod',to:'sampler.speedb',label:'Wheel → Speed B',implemented:true});
 C({id:'mod.lfo.position',from:'lfo.a',to:'sampler.position',label:'LFO A → Position (future)',implemented:false});
 C({id:'trigger.seq.slice',from:'sequencer.trigger',to:'sampler.slice',label:'Sequencer → Slice (future)',implemented:false});
 })();
@@ -1589,6 +1589,35 @@ function dualDial(id,initial,assign,display){const el=$(id);let v=initial;functi
   const setDualMix=dualDial('dualMix',1,v=>{sample.dualEnd=Math.max(.001,v);bEndSnap();updateBLoopLive();drawSample();},v=>Math.round(v*100)+'%');$('dualMix').parentElement.querySelector('div:first-child').textContent='B END';$('dualMix').setAttribute('aria-label','B end');
   const semiSpeed=v=>{const raw=.25*Math.pow(16,v);return $('dualSemi').checked&&sample.dual?Math.pow(2,Math.round(12*Math.log2(raw))/12):raw;};
   const setDualSpeed=dualDial('dualSpeed',.5,v=>sample.dualSpeed=semiSpeed(v),v=>{const r=semiSpeed(v);return $('dualSemi').checked&&sample.dual?(Math.round(12*Math.log2(r))>=0?'+':'')+Math.round(12*Math.log2(r))+' st':r.toFixed(2)+'×';});
+
+  // PERFORMANCE routing: pitch-rate modulation is temporary; dial base values are untouched.
+  // Only active registered routes affect playback. No source is restarted.
+  const wheelSpeedMod={a:0,b:0};
+  function applyWheelSpeedMod(){
+    if(!ctx||!sample.source)return;
+    const base=Math.max(.01,sample.rate||sample.speed||1);
+    const bend=Math.pow(2,(window.soundPitchBend||0)/12);
+    const a=base*bend*Math.pow(2,wheelSpeedMod.a);
+    const b=a*(sample.dualSpeed||1)*Math.pow(2,wheelSpeedMod.b);
+    try{sample.source.playbackRate.setTargetAtTime(a,ctx.currentTime,.018);
+      if(sample.secondSource)sample.secondSource.playbackRate.setTargetAtTime(b,ctx.currentTime,.018);
+    }catch(e){}
+  }
+  window.addEventListener('soundsculptor-wheel-destination',event=>{
+    const d=event.detail||{},routing=window.SoundsculptorRouting;
+    if(d.page!=='DUAL'||!routing)return;
+    const id=d.mode==='SPEED A'?'mod.performance.speeda':d.mode==='SPEED B'?'mod.performance.speedb':null;
+    const routes=routing.listConnections();
+    for(const [key,channel] of [['mod.performance.speeda','a'],['mod.performance.speedb','b']]){
+      const enabled=routes.some(r=>r.id===key&&r.enabled&&r.implemented);
+      wheelSpeedMod[channel]=(enabled&&id===key)?Math.max(-1,Math.min(1,Number(d.position)||0)):0;
+    }
+    applyWheelSpeedMod();
+  });
+  window.addEventListener('soundsculptor-routing-change',event=>{
+    if(!/^mod\.performance\.speed[ab]$/.test(event.detail?.id||''))return;
+    if(!event.detail.enabled){wheelSpeedMod[event.detail.id.endsWith('speeda')?'a':'b']=0;applyWheelSpeedMod()}
+  });
   $('dualSemi').addEventListener('change',()=>{const v=Math.log(sample.dualSpeed/.25)/Math.log(16);setDualSpeed(Math.max(0,Math.min(1,v)));});
 
 window.addEventListener('soundsculptor-pitch-bend',e=>{
