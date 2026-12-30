@@ -3292,4 +3292,21 @@ track.addEventListener('pointerdown',e=>{drag=true;waveStartX=e.clientX;waveStar
 track.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();set(value+(e.key==='ArrowRight'?.05:- .05))}else if(e.key==='Home'){e.preventDefault();set(rootNeutral())}});
 open.addEventListener('click',()=>{const opening=panel.hidden;panel.hidden=!panel.hidden;if(opening)selectPage(0);open.setAttribute('aria-expanded',String(!panel.hidden))});window.addEventListener('blur',()=>{if(spring&&page!==0)set(rootNeutral())});render();set(rootNeutral());}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-})();</script></body></html>
+})();</script><style id="sample-session-dial-bank-style">#samplePlayer .sample-range:has(.session-dial-slot){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#samplePlayer .session-dial-slot{min-width:0;display:flex;flex-direction:column;align-items:center}#samplePlayer .session-dial-slot>.sample-dial{width:100%;min-width:0}#samplePlayer .session-dial-assign{margin-top:7px;width:100%;min-width:0;background:#242625;color:#c9a76d;border:1px solid #5b5549;border-radius:2px;font:10px system-ui;text-align:center;padding:4px 0}#samplePlayer .session-dial-slot .slice-future-dial .sample-knob{pointer-events:none}</style><script id="sample-session-dial-bank">
+(()=>{
+ const init=()=>{
+  const start=document.getElementById('sampleStart');if(!start)return;
+  const row=start.closest('.sample-range');if(!row)return;
+  const dials=Array.from(row.children).filter(e=>e.classList.contains('sample-dial')).slice(0,5);
+  if(dials.length!==5)return;
+  const keys=['START','END','POSITION','ZOOM','NONE'];
+  const nodes={START:dials[0],END:dials[1],POSITION:dials[2],ZOOM:dials[3],NONE:dials[4]};
+  const slots=dials.map((node,i)=>{const slot=document.createElement('div');slot.className='session-dial-slot';slot.dataset.slot=i;node.replaceWith(slot);return slot;});
+  const assignments=keys.slice();
+  function draw(){slots.forEach((slot,i)=>{slot.replaceChildren();const node=nodes[assignments[i]];if(node)slot.append(node);const choose=document.createElement('select');choose.className='session-dial-assign';choose.setAttribute('aria-label','Assign session dial '+(i+1));keys.forEach(key=>{const opt=document.createElement('option');opt.value=key;opt.textContent=key==='NONE'?'UNASSIGNED':key;choose.append(opt)});choose.value=assignments[i];choose.onchange=()=>{const next=choose.value;const other=assignments.indexOf(next);if(other>=0&&other!==i)assignments[other]=assignments[i];assignments[i]=next;draw()};slot.append(choose);});}
+  // Assignments are intentionally session-only. Existing knob nodes and audio handlers are reused.
+  draw();
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);
+})();
+</script></body></html>
