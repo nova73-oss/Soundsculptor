@@ -2531,7 +2531,8 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
   btn.addEventListener('click',()=>{pitchEnabled=!pitchEnabled;update();set(position);});
   update();routeButtons.push(btn);
  }
-  for(const btn of routeButtons)modes.insertBefore(btn,firstDynamic);
+  const firstDynamic=modes.querySelector('[data-mode="CRESC/DIM"]');
+   for(const btn of routeButtons)modes.insertBefore(btn,firstDynamic);
    // The central PAGE key changes the visible dynamics bank, not wheel pitch processing.
    const pageButton=document.createElement('button');pageButton.type='button';pageButton.id='wheelPageButton';pageButton.setAttribute('aria-label','Change wheel modulation page');pageButton.innerHTML='<span class="page-current">AMP</span>';
    modes.insertBefore(pageButton,fit);
