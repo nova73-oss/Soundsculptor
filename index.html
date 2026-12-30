@@ -2022,6 +2022,8 @@ function positionReadout(){
  dialVisual('samplePosition',Math.max(0,Math.min(1,v)));
  $('samplePositionValue').textContent=Math.round(v*100)+'%';
 }
+  window.addEventListener('soundsculptor-sample-wheel-wave',e=>{const d=e.detail||{};if(!sample.buffer||d.mode==='OFF')return;const v=Math.max(-1,Math.min(1,Number(d.value)||0));const normalized=(v+1)/2;if(d.mode==='SEARCH'){lastWavePlayhead=normalized*sample.buffer.duration;fixedWaveCenter=lastWavePlayhead;drawSample();}else if(d.mode==='POSITION')positionSet(normalized);else if(d.mode==='SCROLL'){fixedWaveCenter=normalized*sample.buffer.duration;drawSample();}else if(d.mode==='ZOOM'){sample.zoom=Math.pow(16,normalized);dialVisual('sampleZoom',normalized);$('sampleZoomValue').textContent=sample.zoom.toFixed(1)+'x';drawSample();}else if(d.mode==='START')updateTrim('start',normalized);else if(d.mode==='END')updateTrim('end',normalized);});
+  window.addEventListener('soundsculptor-sample-wheel-grain',e=>{const d=e.detail||{};if(!sample.buffer||d.mode==='OFF')return;const v=Math.max(-1,Math.min(1,Number(d.value)||0));const id=({'POSITION':'grainPosition','SIZE':'grainSize','DENSITY':'grainDensity','SPRAY':'grainSpray','JITTER':'grainJitter'})[d.mode];if(id){const input=$(id);if(input){input.value=Number(input.min)+(v+1)/2*(Number(input.max)-Number(input.min));input.dispatchEvent(new Event('input',{bubbles:true}));}}else if(d.mode==='MORPH'){grainWheel.mode='morph';grainWheel.position=v;}});
 function positionSet(v){
  if(!sample.buffer)return;
  v=Math.max(0,Math.min(1,v));
@@ -3069,42 +3071,58 @@ open.onclick=()=>{tab='installed';render();modal.hidden=false};const close=()=>{
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script><script id="soundsculptor-multifx-catalog">(function(){'use strict';const algorithms=new Map();window.SoundsculptorMultiFX=Object.freeze({registerAlgorithm(a){if(!a||typeof a.id!=='string'||!/^[a-z][a-z0-9.-]*$/.test(a.id)||typeof a.name!=='string'||!['reverb','delay','modulation','distortion','filter'].includes(a.category))throw Error('Invalid FX algorithm');if(algorithms.has(a.id))throw Error('Duplicate FX algorithm');const entry=Object.freeze({id:a.id,name:a.name,category:a.category,version:Number.isInteger(a.version)?a.version:1,implemented:!!a.implemented});algorithms.set(entry.id,entry);return entry;},listAlgorithms:()=>[...algorithms.values()]});for(const [id,name,category] of [['reverb.room','Room','reverb'],['reverb.hall','Hall','reverb'],['delay.digital','Digital Delay','delay'],['mod.chorus','Chorus','modulation'],['dist.saturation','Saturation','distortion']])window.SoundsculptorMultiFX.registerAlgorithm({id,name,category,implemented:false});})();</script><style id="soundsculptor-sampler-wheel-style">
-main.app>section .rackhead{min-height:31px!important;padding-top:0!important;padding-bottom:0!important;align-items:flex-start!important}
-main.app>section .rackhead h2{font-size:clamp(15px,4vw,19px)!important;line-height:1.15!important;text-align:center!important;margin:0!important}
-#samplePlayer .rackhead{margin-top:-6px!important;margin-bottom:5px!important}
-#samplePlayer .rackhead h2{white-space:nowrap!important}
-#samplePlayer #sampleRoutingOpen{display:block!important;width:100%!important;max-width:none!important;margin:10px 0 0!important;flex:none!important}
-#samplePlayer .sample-switch-row #sampleWheelOpen{display:flex!important;align-items:center!important;justify-content:center!important;height:25px!important;width:100%!important;min-width:0!important;padding:0 2px!important;border:1px solid #4f514e!important;border-radius:3px!important;background:linear-gradient(145deg,#464442,#222424)!important;box-shadow:inset 0 3px 9px #121212!important;color:#c7bca8!important;font:600 clamp(9px,2.4vw,11px) system-ui!important}
-#samplePlayer .sample-switch-row #sampleWheelOpen[aria-expanded="true"]{color:#72f4a2!important}
-#samplePlayer #sampleWheelPanel[hidden]{display:none!important}
-#samplePlayer #sampleWheelPanel{margin:8px 0 12px;padding:10px 8px 12px;border-top:1px solid #766142;border-bottom:1px solid #4b4438;background:#191b1b;color:#c9a76d}
-#sampleWheelPanel .sampler-wheel-title{text-align:center;font:700 12px system-ui;letter-spacing:.12em;margin:0 0 8px}
-#sampleWheelPanel .sampler-wheel-track{position:relative;width:100%;height:21px;border-radius:6px;background:linear-gradient(#242725,#111412);box-shadow:inset 0 2px 5px #050606;touch-action:none;cursor:ew-resize;overflow:hidden}
-#sampleWheelPanel .sampler-wheel-track:before{content:'';position:absolute;inset:3px 5px;border-radius:4px;background:repeating-linear-gradient(90deg,#202321 0px,#202321 5px,#353833 6px,#151715 9px)}
-#sampleWheelPanel .sampler-wheel-thumb{position:absolute;top:2px;bottom:2px;width:17%;left:var(--wheel-left,41.5%);border-radius:4px;background:repeating-linear-gradient(90deg,#323531 0px,#323531 4px,#4b4c43 5px,#1c1f1b 8px);box-shadow:0 0 0 1px #151715;pointer-events:none}
-#sampleWheelPanel .sampler-wheel-thumb:after{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;background:#c5a36b;transform:translateX(-50%)}
-#sampleWheelPanel .sampler-wheel-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
-#sampleWheelPanel label{display:flex;align-items:center;gap:6px;font:11px system-ui}
-#sampleWheelPanel select{width:100%;min-width:0;background:#171b1b;color:#c4a573;border:1px solid #45433c;border-radius:3px;padding:8px;font:11px system-ui}
-#sampleWheelPanel input{accent-color:#b99b64}
-#samplePlayer .sampler-semi-footer{display:flex;justify-content:flex-start;margin:8px 0 0}
-#samplePlayer .sampler-semi-footer>label{display:flex;align-items:center;justify-content:center;gap:4px;min-width:70px;height:25px;padding:0 8px;border:1px solid #4f514e;border-radius:3px;background:linear-gradient(145deg,#464442,#222424);color:#c7bca8;font:600 11px system-ui}
-#samplePlayer .sampler-semi-footer>label:has(input:checked){color:#72f4a2}
+#samplePlayer .sample-switch-row #sampleWheelOpen{display:flex!important;align-items:center!important;justify-content:center!important;height:25px!important;width:100%!important;min-width:0!important;padding:0 2px!important;border:1px solid #4f514e!important;border-radius:3px!important;background:linear-gradient(145deg,#464442,#222424)!important;color:#c7bca8!important;font:600 11px system-ui!important}
+#samplePlayer .sample-switch-row #sampleWheelOpen[aria-expanded=true]{color:#72f4a2!important}
+#sampleWheelPanel[hidden]{display:none!important}
+#samplePlayer #sampleWheelPanel{margin:5px 0 10px;padding:9px 6px;background:#191b1b;border-top:1px solid #766142;color:#c9a76d}
+#samplePlayer .sampler-wheel-track{position:relative;width:100%;height:21px;border-radius:6px;background:linear-gradient(#242725,#111412);box-shadow:inset 0 2px 5px #050606;touch-action:none;cursor:ew-resize;overflow:hidden}
+#samplePlayer .sampler-wheel-track:before{content:'';position:absolute;inset:3px 5px;border-radius:4px;background:repeating-linear-gradient(90deg,#202321 0 5px,#353833 6px,#151715 9px)}
+#samplePlayer .sampler-wheel-thumb{position:absolute;top:2px;bottom:2px;width:17%;left:var(--wheel-left,41.5%);border-radius:4px;background:repeating-linear-gradient(90deg,#323531 0 4px,#4b4c43 5px,#1c1f1b 8px);pointer-events:none}
+#samplePlayer .sampler-wheel-thumb:after{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;background:#c5a36b;transform:translateX(-50%)}
+#samplePlayer .sample-wheel-presets{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;margin:5px 0}
+#samplePlayer .sample-wheel-presets button{min-width:0;padding:4px 0!important;border:0!important;background:transparent!important;color:#898e91!important;font:600 clamp(9px,2vw,12px) system-ui!important}
+#samplePlayer .sample-wheel-presets button.active{color:#9bd9f6!important}
+#samplePlayer .sample-wheel-leds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin:6px 0 0}
+#samplePlayer .sample-wheel-leds button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0!important;background:transparent!important;color:#bda477!important;font:650 clamp(9px,2vw,12px) system-ui!important;padding:3px 0!important;min-height:40px}
+#samplePlayer .sample-wheel-leds i{width:9px;height:9px;border-radius:50%;background:#90784d;opacity:.55}
+#samplePlayer .sample-wheel-leds button.active i{background:#b99b64;opacity:.9;box-shadow:0 0 2px #b99b6455}
+#samplePlayer .sample-wheel-leds #sampleWheelPage{height:20px!important;min-height:20px!important;align-self:center;border:1px solid #526c7b!important;border-radius:5px!important;background:linear-gradient(#344956,#1c2a33)!important;color:#a5c8db!important;font:700 11px system-ui!important}
+#samplePlayer .sampler-semi-footer{display:flex;justify-content:flex-start;margin:8px 0}
+#samplePlayer .sampler-semi-footer>label{display:flex;align-items:center;justify-content:center;min-width:70px;height:25px;padding:0 8px;border:1px solid #4f514e;border-radius:3px;background:linear-gradient(145deg,#464442,#222424);color:#c7bca8;font:600 11px system-ui}
 #samplePlayer .sampler-semi-footer input{position:absolute;opacity:0;width:1px;height:1px}
 </style>
 <script id="soundsculptor-sampler-wheel-ui">(function(){'use strict';
 function init(){const root=document.getElementById('samplePlayer'),row=root?.querySelector('.sample-switch-row'),semi=document.getElementById('dualSemi');if(!row||!semi)return;
-const old=semi.closest('label');const footer=document.createElement('div');footer.className='sampler-semi-footer';if(old)footer.append(old);const route=document.getElementById('sampleRoutingOpen');if(route)route.before(footer);else root.append(footer);
+const footer=document.createElement('div');footer.className='sampler-semi-footer';const old=semi.closest('label');if(old)footer.append(old);const route=document.getElementById('sampleRoutingOpen');if(route)route.before(footer);else root.append(footer);
 const open=document.createElement('button');open.type='button';open.id='sampleWheelOpen';open.textContent='WHEEL';open.setAttribute('aria-expanded','false');row.append(open);
-const panel=document.createElement('div');panel.id='sampleWheelPanel';panel.hidden=true;panel.innerHTML='<div class="sampler-wheel-title">SAMPLE WHEEL</div><div class="sampler-wheel-track" role="slider" tabindex="0" aria-label="Sample modulation wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><span class="sampler-wheel-thumb"></span></div><div class="sampler-wheel-options"><label>MODE <select id="sampleWheelMode"><option>OFF</option><option>PITCH</option><option>SPEED A</option><option>SPEED B</option><option>A/B</option><option>GRAIN POS</option></select></label><label><input type="checkbox" id="sampleWheelSpring" checked> SPRING</label><label><input type="checkbox" id="sampleWheelLink"> ROUTE TO PERFORMANCE</label><label><input type="checkbox" id="sampleWheelUni"> UNI</label></div>';
-row.after(panel);const track=panel.querySelector('.sampler-wheel-track'),mode=panel.querySelector('#sampleWheelMode'),spring=panel.querySelector('#sampleWheelSpring'),link=panel.querySelector('#sampleWheelLink'),uni=panel.querySelector('#sampleWheelUni');let value=0,drag=false;
-function send(){const destination=link.checked?'OFF':mode.value;window.dispatchEvent(new CustomEvent('soundsculptor-sampler-wheel',{detail:{mode:destination,value:destination==='OFF'?0:value}}));if(link.checked)window.SoundsculptorPerformance?.setWheelPosition(value);else if(mode.value==='PITCH'){window.soundPitchBend=value*12;window.dispatchEvent(new CustomEvent('soundsculptor-pitch-bend',{detail:{semitones:value*12}}));}}
-function set(v){value=Math.max(uni.checked?0:-1,Math.min(1,v));track.style.setProperty('--wheel-left',(41.5+value*41.5)+'%');track.setAttribute('aria-valuenow',String(Math.round(value*100)));send();}
-function move(e){const r=track.getBoundingClientRect();set(((e.clientX-r.left)/r.width-.5)*2)}
-track.addEventListener('pointerdown',e=>{drag=true;track.setPointerCapture(e.pointerId);move(e)});track.addEventListener('pointermove',e=>{if(drag)move(e)});for(const type of ['pointerup','pointercancel','lostpointercapture'])track.addEventListener(type,()=>{if(!drag)return;drag=false;if(spring.checked)set(0)});
-track.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();set(value+(e.key==='ArrowRight'?.05:-.05))}else if(e.key==='Home'){e.preventDefault();set(0)}});
-for(const input of [mode,link,uni])input.addEventListener('change',()=>set(0));
-open.addEventListener('click',()=>{panel.hidden=!panel.hidden;open.setAttribute('aria-expanded',String(!panel.hidden))});
-window.addEventListener('blur',()=>{if(spring.checked)set(0)});send();}
+const track=document.createElement('div');track.className='sampler-wheel-track';track.tabIndex=0;track.setAttribute('role','slider');track.setAttribute('aria-label','Sample wheel');track.setAttribute('aria-valuemin','-100');track.setAttribute('aria-valuemax','100');track.innerHTML='<span class="sampler-wheel-thumb"></span>';
+const panel=document.createElement('div');panel.id='sampleWheelPanel';panel.hidden=true;panel.innerHTML='<div class="sample-wheel-presets"></div><div class="sample-wheel-leds"></div>';row.after(panel);
+// The wheel is always visible; WHEEL opens only the settings underneath it.
+panel.before(track);
+const presets=panel.querySelector('.sample-wheel-presets'),leds=panel.querySelector('.sample-wheel-leds');
+const pages=[['PITCH','OFF','PITCH','SPEED A','SPEED B','A/B','GRAIN POS','FINE'],['WAVE','OFF','POSITION','SEARCH','SCROLL','ZOOM','START','END'],['GRAIN','OFF','POSITION','SIZE','DENSITY','SPRAY','JITTER','MORPH'],['ROUTE','OFF','PERFORM','SPEED A','SPEED B','A/B','GRAIN POS','PITCH']];
+let page=0,selected='OFF',value=0,drag=false,spring=true,uni=false,link=false,lastPitch=false;
+const options={};function toggle(name,initial){const b=document.createElement('button');b.type='button';b.innerHTML='<i aria-hidden="true"></i>'+name;b.classList.toggle('active',initial);b.setAttribute('aria-pressed',String(initial));leds.append(b);options[name]=b;return b;}
+const springButton=toggle('SPRING',true),uniButton=toggle('UNI',false),routeButton=toggle('ROUTE',false);
+const pageButton=document.createElement('button');pageButton.type='button';pageButton.id='sampleWheelPage';pageButton.textContent='PITCH';leds.append(pageButton);const neutral=toggle('RESET',false);
+function send(){const destination=selected==='FINE'?'PITCH':selected;const direct=page===0&&['PITCH','SPEED A','SPEED B','A/B','GRAIN POS'].includes(destination)||page===3&&['SPEED A','SPEED B','A/B','GRAIN POS'].includes(destination);
+window.dispatchEvent(new CustomEvent('soundsculptor-sampler-wheel',{detail:{mode:direct?destination:'OFF',value:direct?value:0}}));
+if(lastPitch){window.soundPitchBend=0;window.dispatchEvent(new CustomEvent('soundsculptor-pitch-bend',{detail:{semitones:0}}));lastPitch=false;}
+if((page===0||page===3)&&destination==='PITCH'&&!link){window.soundPitchBend=value*(selected==='FINE'?1:12);window.dispatchEvent(new CustomEvent('soundsculptor-pitch-bend',{detail:{semitones:window.soundPitchBend}}));lastPitch=true;}
+window.dispatchEvent(new CustomEvent('soundsculptor-sample-wheel-wave',{detail:{mode:page===1?selected:'OFF',value:page===1?value:0}}));
+window.dispatchEvent(new CustomEvent('soundsculptor-sample-wheel-grain',{detail:{mode:page===2?selected:'OFF',value:page===2?value:0}}));
+if(link||page===3&&selected==='PERFORM')window.SoundsculptorPerformance?.setWheelPosition(value);
+}
+function set(v){value=Math.max(uni?-0: -1,Math.min(1,Number.isFinite(v)?v:0));track.style.setProperty('--wheel-left',(41.5+value*41.5)+'%');track.setAttribute('aria-valuenow',String(Math.round(value*100)));send();}
+function render(){pageButton.textContent=pages[page][0];presets.replaceChildren();for(const name of pages[page].slice(1)){const b=document.createElement('button');b.type='button';b.textContent=name;b.classList.toggle('active',selected===name);b.setAttribute('aria-pressed',String(selected===name));b.addEventListener('click',()=>{selected=selected===name?'OFF':name;render();set(0)});presets.append(b)}}
+pageButton.addEventListener('click',()=>{page=(page+1)%pages.length;selected='OFF';render();set(0)});
+springButton.addEventListener('click',()=>{spring=!spring;springButton.classList.toggle('active',spring);springButton.setAttribute('aria-pressed',String(spring));if(spring)set(0)});
+uniButton.addEventListener('click',()=>{uni=!uni;uniButton.classList.toggle('active',uni);uniButton.setAttribute('aria-pressed',String(uni));set(0)});
+routeButton.addEventListener('click',()=>{link=!link;routeButton.classList.toggle('active',link);routeButton.setAttribute('aria-pressed',String(link));set(0)});
+neutral.addEventListener('click',()=>set(0));
+function move(e){const r=track.getBoundingClientRect();if(r.width)set(((e.clientX-r.left)/r.width-.5)*2)}
+track.addEventListener('pointerdown',e=>{drag=true;track.setPointerCapture(e.pointerId);move(e)});track.addEventListener('pointermove',e=>{if(drag)move(e)});for(const type of ['pointerup','pointercancel','lostpointercapture'])track.addEventListener(type,()=>{if(!drag)return;drag=false;if(spring)set(0)});
+track.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();set(value+(e.key==='ArrowRight'?.05:- .05))}else if(e.key==='Home'){e.preventDefault();set(0)}});
+open.addEventListener('click',()=>{panel.hidden=!panel.hidden;open.setAttribute('aria-expanded',String(!panel.hidden))});window.addEventListener('blur',()=>{if(spring)set(0)});render();send();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();</script></body></html>
