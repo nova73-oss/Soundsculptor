@@ -917,7 +917,7 @@ main.app > #sampleLfoModule #sampleSpeedLfos{width:100%;max-width:100%;margin:0}
 .mod-preset-dialog .shaper-preset-select option{padding:9px 8px;border-bottom:1px solid #3e4039}
 .mod-preset-dialog .shaper-reset-preset,.mod-preset-dialog .shaper-delete-preset{width:100%;padding:10px 6px;color:#dfc896;background:#252822;border:1px solid #a88a56;border-radius:5px;font-weight:650}
 </style>
-<style id="wheel-mod-master-style">#wheelModMasterOverlay[hidden]{display:none!important}#wheelModMasterOverlay{position:fixed;inset:0;z-index:100090;background:#111512f5;overflow:auto;padding:16px;box-sizing:border-box;color:#c4a573}.wheel-master-dialog{max-width:600px;margin:auto}.wheel-master-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0 16px;border-bottom:1px solid #645339}.wheel-master-list{display:flex;flex-direction:column;gap:3px;max-height:55vh;overflow:auto;margin:12px 0}.wheel-master-list button,.wheel-master-actions button,.wheel-master-head button{background:#202420;color:#c4a573;border:1px solid #45433c;border-radius:3px;padding:12px;text-align:left;font:12px system-ui}.wheel-master-list button.selected{border-color:#b89b63}.wheel-master-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}#performanceRack .sample-wheel-header{position:relative}</style><style id="wheel-filename-placement"></style><style id="soundsculptor-routing-matrix-css">
+<style id="wheel-mod-master-style">#wheelModMasterOverlay[hidden]{display:none!important}#wheelModMasterOverlay{position:fixed;inset:0;z-index:100090;background:#111512f5;overflow:auto;padding:16px;box-sizing:border-box;color:#c4a573}.wheel-master-dialog{max-width:600px;margin:auto}.wheel-master-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0 16px;border-bottom:1px solid #645339}.wheel-master-list{display:flex;flex-direction:column;gap:3px;max-height:55vh;overflow:auto;margin:12px 0}.wheel-master-list button,.wheel-master-actions button,.wheel-master-head button{background:#202420;color:#c4a573;border:1px solid #45433c;border-radius:3px;padding:12px;text-align:left;font:12px system-ui}.wheel-master-list button.selected{border-color:#b89b63}.wheel-master-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}#performanceRack .sample-wheel-header{position:relative}</style><style id="soundsculptor-routing-matrix-css">
 #sampleRoutingOpen{margin:8px 0;width:100%;height:32px;border:1px solid #635943;border-radius:4px;background:linear-gradient(#292b2b,#101514);color:#cbb082;font:600 12px system-ui;letter-spacing:.08em}
 #sampleRoutingDialog{position:fixed;inset:0;z-index:999999;background:#000b;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 #sampleRoutingDialog.is-open{display:flex}
@@ -2584,7 +2584,7 @@ const routeButtons=[];let pitchEnabled=true;let ampMode=null;
    for(const item of ampModes.children){const on=item.dataset.ampMode===ampMode;item.classList.toggle('active',on);item.setAttribute('aria-pressed',String(on));}emit();});
   ampModes.appendChild(b);
  }
-   modes.appendChild(vibButton);
+   
    const pages=['AMP','EQ','DUAL','GRAIN'];let pageIndex=0;const eqModes=['EQ','LOW','MID','HIGH','SWEEP','RAND','SPARKS'];let eqMode=null;const pageModes=[['AMP','CRESC','DIM','SWELL','EXP','TREM','PULSE'],eqModes,['DUAL','SPEED A','SPEED B','A/B','OFFSET','X-CURVE','SPREAD'],['GRAIN','POSITION','SIZE','DENSITY','SPRAY','JITTER','MORPH']];const wheelSelections={2:null,3:null};
    pageButton.setAttribute('aria-live','polite');/* Page name is displayed directly above the central rubber key. */
    function showPage(){const amp=pageIndex===0;pageButton.querySelector('.page-current').textContent=pages[pageIndex];for(const [i,button] of [...ampModes.children].entries()){button.hidden=false;const choice=pageModes[pageIndex][i];button.textContent=choice;const selected=amp?ampMode:pageIndex===1?eqMode:wheelSelections[pageIndex];button.classList.toggle('active',selected!==null&&choice===selected);button.setAttribute('aria-pressed',String(selected!==null&&choice===selected));}ampModes.classList.remove('page-reserved');pageButton.setAttribute('aria-label','Modulation page '+pages[pageIndex]+'. Press for next page');}
@@ -2627,22 +2627,7 @@ const masterOpen=document.createElement('button');masterOpen.type='button';maste
 #samplePlayer .sample-switch-row label{font-size:11px!important;font-weight:600!important;letter-spacing:0!important}
 #samplePlayer .sample-title{margin:6px 0 5px!important;text-align:left!important}
 </style>
-<script>
-(function(){
- function placeSampleTitle(){
-  const track=document.querySelector('#samplePlayer .sample-track');
-  const title=track?.querySelector('.sample-title');
-  const edit=track?.querySelector('.wave-edit-tools');
-  // The dedicated SAMPLE/GRAIN and SHIFT row now owns the final header layout.
-  const mode=track?.querySelector('#sampleModeSelect');// SAMPLE/GRAIN is positioned in the dedicated mode row.
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',placeSampleTitle);
- else placeSampleTitle();
- const obs=new MutationObserver(placeSampleTitle);
- const start=()=>{const track=document.querySelector('#samplePlayer .sample-track');if(track)obs.observe(track,{childList:true,subtree:true});placeSampleTitle()};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
-})();
-</script><script id="sample-loop-three-state">(function(){
+<script id="sample-loop-three-state">(function(){
  const checkbox=document.getElementById('sampleLoop'),shuffle=document.getElementById('sampleShuffle');
  const label=checkbox?.closest('label');if(!label||!shuffle)return;
  let mode=0; // 0 off, 1 loop, 2 one shot, 3 shuffle
