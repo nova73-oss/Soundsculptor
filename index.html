@@ -2087,7 +2087,7 @@ function drawSample(){const canvas=$('sampleWave'),c=canvas.getContext('2d'),w=c
     if(gx>=0&&gx<=w){c.save();c.strokeStyle='#32a9ff';c.lineWidth=2;c.shadowColor='#32a9ff';c.shadowBlur=5;c.beginPath();c.moveTo(gx,0);c.lineTo(gx,h);c.stroke();c.restore();}
   }
   // Brass tint: playing slice or selected slice while stopped.
-  {const edges=regionEdges();let lo=null,hi=null;if(sample.source&&sample.activeSlice!==null&&ctx){const elapsed=Math.max(0,ctx.currentTime-sample.started)*Math.max(.01,sample.rate),length=Math.max(.001,(sample.activeEnd??0)-(sample.activeBegin??0));if(sample.source.loop||elapsed<length){lo=sample.activeBegin;hi=sample.activeEnd}}else if(edges&&edges.length>1){const i=Math.min(edges.length-2,selectedSlice);lo=edges[i];hi=edges[i+1]}if(lo!==null&&hi!==null){const x1=Math.max(0,Math.min(w,px(lo))),x2=Math.max(0,Math.min(w,px(hi)));if(x2>x1){c.save();c.fillStyle='rgba(104,255,140,.20)';c.fillRect(x1,0,x2-x1,h);c.restore()}}}
+  {const edges=regionEdges();let lo=null,hi=null;if(sample.source&&sample.activeSlice!==null&&ctx){const elapsed=Math.max(0,ctx.currentTime-sample.started)*Math.max(.01,sample.rate),length=Math.max(.001,(sample.activeEnd??0)-(sample.activeBegin??0));if(sample.source.loop||elapsed<length){lo=sample.activeBegin;hi=sample.activeEnd}}else if(edges&&edges.length>1){const i=Math.min(edges.length-2,selectedSlice);lo=edges[i];hi=edges[i+1]}if(lo!==null&&hi!==null){const x1=Math.max(0,Math.min(w,px(lo))),x2=Math.max(0,Math.min(w,px(hi)));if(x2>x1){c.save();c.fillStyle='rgba(104,255,140,.10)';c.fillRect(x1,0,x2-x1,h);c.restore()}}}
       if(xfade.enabled&&sample.dual){const start=sample.start+(sample.end-sample.start)*xfade.start,end=sample.start+(sample.end-sample.start)*xfade.end;
      c.save();const x1=px(start),x2=px(end);c.fillStyle='rgba(30,140,255,.09)';c.fillRect(x1,0,x2-x1,h);c.strokeStyle='#19b7ff';c.lineWidth=2;c.shadowColor='#19b7ff';c.shadowBlur=7;for(const x of [x1,x2]){if(x>=0&&x<=w){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}}c.restore();
      // Show both opposing fade envelopes, aligned with the blue marker pair.
@@ -3558,7 +3558,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function activate(next){if(!pages[next]||context===next)return;context=next;page=saved[next]||0;update()}
  const panel=document.getElementById('samplePlayer');
  panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.id||'';if(id==='sampleSliceToggle'||id==='sampleMemToggle'||b.textContent.trim()==='MEM')activate('MEM');else if(id==='grainToggle'||b.textContent.trim()==='GRAIN')activate('GRAIN');else if(id==='sampleMixToggle'||b.textContent.trim()==='EQ')activate('EQ');else if(id==='sampleToggle'||b.textContent.trim()==='SAMPLE')activate('SAMPLE')},true);
-    window.SoundsculptorWheelDialOverride={apply:(x)=>{if(!window.SoundsculptorGlobalShift)return false;let count=0;for(let i=0;i<4;i++)if(armed.has(armKey(i))){slots[i].setValue(x);count++;}return count>0;},get:()=>{const targets=slots.slice(0,4).filter((slot,i)=>armed.has(armKey(i)));return targets.length?{count:targets.length,labels:targets.map(s=>s.label.textContent),polarity:'unipolar'}:null;}};
+    window.SoundsculptorWheelDialOverride={apply:(x)=>{if(!window.SoundsculptorGlobalShift&&window.SoundsculptorShiftMode!==2)return false;let count=0;for(let i=0;i<4;i++)if(armed.has(armKey(i))){slots[i].setValue(x);count++;}return count>0;},get:()=>{const targets=slots.slice(0,4).filter((slot,i)=>armed.has(armKey(i)));return targets.length?{count:targets.length,labels:targets.map(s=>s.label.textContent),polarity:'unipolar'}:null;}};
    window.addEventListener('soundsculptor-global-shift',refreshArms);
 window.SoundsculptorUniversalPages={activate,register:(id,definitions)=>{if(!id||!Array.isArray(definitions)||!definitions.length)return;pages[id]=definitions.map(p=>Array.isArray(p)?p.slice(0,4):[]);saved[id]=0;if(context===id){page=0;update()}},get:()=>({module:context,page:page+1,total:pages[context].length})};
  update();
@@ -3570,9 +3570,9 @@ window.SoundsculptorUniversalPages={activate,register:(id,definitions)=>{if(!id|
  const extra=document.createElement('div');extra.className='universal-panel-menu';bar.insertAdjacentElement('afterend',extra);
  const sets=[{name:'SAMPLE',items:[]},{name:'AUDIO',items:[['GRAIN',()=>document.getElementById('sampleModeSelect')?.click()],['EQ',()=>document.getElementById('sampleMixToggle')?.click()],['LFO',()=>document.getElementById('sampleLfoModule')?.scrollIntoView({behavior:'smooth',block:'start'})],['FX',()=>document.getElementById('performanceRack')?.scrollIntoView({behavior:'smooth',block:'start'})],['ROUTING',()=>document.getElementById('sampleRoutingOpen')?.click()],['RECORD',()=>document.getElementById('multitrack')?.scrollIntoView({behavior:'smooth',block:'start'})]]},{name:'TOOLS',items:[['LIBRARY',()=>document.querySelector('#samplePlayer .slice-library-open')?.click()],['SEQ',()=>document.getElementById('sampleShiftToggle')?.click()],['CAPTURE',()=>document.querySelector('#samplePlayer [data-action="capture"]')?.click()],['EDIT',()=>document.querySelector('#samplePlayer .wave-edit-tools')?.scrollIntoView({behavior:'smooth',block:'center'})],['SETTINGS',()=>document.getElementById('moduleManagerOpen')?.click()],['FREE',null]]}];
  let index=0;function render(){indicator.textContent=sets[index].name+' '+(index+1)+'/'+sets.length;original.classList.toggle('panel-menu-hidden',index!==0);extra.replaceChildren();extra.hidden=index===0;if(index===0)return;for(const [name,action] of sets[index].items){const button=document.createElement('button');button.type='button';button.textContent=name;button.disabled=!action;if(action)button.addEventListener('click',action);extra.append(button)}}
- let shifted=false;
- function shift(on){shifted=!!on;toggle.setAttribute('aria-pressed',String(shifted));window.SoundsculptorGlobalShift=shifted;window.dispatchEvent(new CustomEvent('soundsculptor-global-shift',{detail:{active:shifted}}));}
- toggle.addEventListener('click',()=>shift(!shifted));
+ let shiftMode=0;
+ function shift(mode){shiftMode=mode;toggle.setAttribute('aria-pressed',String(mode!==0));toggle.dataset.shiftMode=String(mode);window.SoundsculptorShiftMode=mode;window.SoundsculptorGlobalShift=mode===1;window.dispatchEvent(new CustomEvent('soundsculptor-global-shift',{detail:{active:mode===1,mode}}));}
+ toggle.addEventListener('click',()=>shift((shiftMode+1)%3));
  window.SoundsculptorPanelSets={get:()=>({index,total:sets.length,name:sets[index].name}),select:n=>{index=Math.max(0,Math.min(sets.length-1,Math.round(n)));render();return index},advance:()=>{index=(index+1)%sets.length;render();return index}};
  render();
  };
@@ -3585,14 +3585,14 @@ window.SoundsculptorUniversalPages={activate,register:(id,definitions)=>{if(!id|
  function init(){
   const track=document.querySelector('#samplePlayer .sampler-wheel-track');if(!track)return;
   let pointer=null,position=0;
-  const shifted=()=>!!window.SoundsculptorGlobalShift;
+  const shifted=()=>!!window.SoundsculptorGlobalShift||window.SoundsculptorShiftMode===2;
   function set(v){position=Math.max(0,Math.min(1,v));track.style.setProperty('--wheel-left',(position*83)+'%');track.setAttribute('aria-valuenow',String(Math.round((position*2-1)*100)));const p=window.SoundsculptorSampleWheelProfile?.get()||{};let x=position;const root=p.rootMode||'LEFT';if(root==='RIGHT')x=position;else if(root==='MID')x=position;const span=p.span||'p:100';const scale=span.startsWith('p:')?Math.max(0,Math.min(1,Number(span.slice(2))/100)):1;let delta=x-(root==='MID'?.5:root==='RIGHT'?1:0);delta*=scale;const curve=p.curveMode||'LINEAR';const sign=Math.sign(delta),m=Math.abs(delta);delta=sign*(curve==='EXP'?m*m:curve==='INV EXP'?1-(1-m)*(1-m):m);x=Math.max(0,Math.min(1,(root==='MID'?.5:root==='RIGHT'?1:0)+delta));const inc=p.increment||'0';if(inc.startsWith('p:')){const step=Number(inc.slice(2))/100;if(step>0)x=Math.round(x/step)*step;}window.SoundsculptorWheelDialOverride?.apply(Math.max(0,Math.min(1,x)));}
   function move(e){const r=track.getBoundingClientRect();if(r.width)set((e.clientX-r.left)/r.width);}
   track.addEventListener('pointerdown',e=>{if(!shifted()||(e.pointerType==='mouse'&&e.button!==0))return;pointer=e.pointerId;track.setPointerCapture(e.pointerId);move(e);e.preventDefault();e.stopImmediatePropagation();},true);
   track.addEventListener('pointermove',e=>{if(!shifted()||pointer!==e.pointerId)return;move(e);e.preventDefault();e.stopImmediatePropagation();},true);
   for(const type of ['pointerup','pointercancel','lostpointercapture'])track.addEventListener(type,e=>{if(pointer!==e.pointerId)return;pointer=null;if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();},true);
   track.addEventListener('keydown',e=>{if(!shifted()||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;set(e.key==='Home'?0:e.key==='End'?1:position+(e.key==='ArrowRight'?.01:-.01));e.preventDefault();e.stopImmediatePropagation();},true);
-  window.addEventListener('soundsculptor-global-shift',e=>{const on=!!e.detail?.active;track.classList.toggle('shift-wheel-active',on);if(on){const p=window.SoundsculptorSampleWheelProfile?.get()||{};position=p.rootMode==='RIGHT'?1:p.rootMode==='MID'?.5:0;set(position);}else{pointer=null;track.style.removeProperty('--wheel-left');const p=window.SoundsculptorSampleWheelProfile?.get();if(p)track.setAttribute('aria-valuenow',String(Math.round(p.value*100)));}});
+  window.addEventListener('soundsculptor-global-shift',e=>{const on=!!e.detail?.active||e.detail?.mode===2;track.classList.toggle('shift-wheel-active',on);if(on){const p=window.SoundsculptorSampleWheelProfile?.get()||{};position=p.rootMode==='RIGHT'?1:p.rootMode==='MID'?.5:0;set(position);}else{pointer=null;track.style.removeProperty('--wheel-left');const p=window.SoundsculptorSampleWheelProfile?.get();if(p)track.setAttribute('aria-valuenow',String(Math.round(p.value*100)));}});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
@@ -3602,6 +3602,8 @@ window.SoundsculptorUniversalPages={activate,register:(id,definitions)=>{if(!id|
 #samplePlayer #universalTestDials.shift-two .universal-bank-button{color:#78bfff!important;text-shadow:0 0 3px #3388bb66!important}
 #samplePlayer #universalTestDials.shift-two .universal-test-knob.wheel-armed{outline-color:#69b9ff!important}
 #samplePlayer .sampler-wheel-track.shift-two .sampler-wheel-thumb:after{background:#69b9ff!important;box-shadow:0 0 4px #69b9ff99!important}
+#samplePlayer #universalPanelButton[data-shift-mode='2']{color:#78bfff!important;text-shadow:0 0 4px #348bcb!important}
+#samplePlayer #universalTestDials.shift-two .universal-test-knob:after{background:#69b9ff!important}
 </style><script id="shift-two-region-controller">
 (function(){'use strict';
 function init(){
