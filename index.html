@@ -2153,7 +2153,7 @@ let trimSnapEdges=null;
 
 $('sampleImport').onclick=()=>$('sampleFile').click();$('sampleFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio unavailable');const decoder=ctx||new Audio();let b;try{b=await decoder.decodeAudioData(await f.arrayBuffer())}finally{if(decoder!==ctx)await decoder.close()}if(!b.duration)throw Error('Empty audio');sample.buffer=b;fixedWaveCenter=null;trimSnapEdges=null;setFrozenEdges=null;lastWavePlayhead=null;stopSample();window.refreshAutoResolution?.();autoSlice=autoResolution>0;sliceCache=null;sample.reverseBuffer=null;sample.start=0;sample.end=b.duration;$('sampleName').textContent=f.name;updateTrim('start',0);status('Sample loaded: '+f.name)}catch(err){alert('Could not import WAV: '+err.message)}e.target.value=''};
 function dialVisual(id,v){const el=$(id);el.value=Math.round(v*1000);el.querySelector('i').style.transform='rotate('+(-135+270*v)+'deg)';el.setAttribute('aria-valuenow',el.value)}
-function sampleDial(id,initial,change){const el=$(id);let v=initial;function set(x){v=Math.max(0,Math.min(1,x));dialVisual(id,v);change(v)}set(v);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);const y=e.clientY,start=v;const move=ev=>set(start+(y-ev.clientY)/160);const up=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up)};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)});el.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();set(v+.01)}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();set(v-.01)}});el.addEventListener('dblclick',()=>set(initial))}
+function sampleDial(id,initial,change){const el=$(id);let v=initial;function set(x){v=Math.max(0,Math.min(1,x));dialVisual(id,v);change(v)}el.setNormalized=set;set(v);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);const y=e.clientY,start=v;const move=ev=>set(start+(y-ev.clientY)/160);const up=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up)};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)});el.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();set(v+.01)}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();set(v-.01)}});el.addEventListener('dblclick',()=>set(initial))}
 sampleDial('sampleStart',0,v=>updateTrim('start',v));sampleDial('sampleEnd',1,v=>updateTrim('end',v));sampleDial('sampleSpeed',.5,v=>{const previousSpeed=sample.speed||1;sample.speed=.25*Math.pow(16,v);$('sampleSpeedValue').textContent=sample.speed.toFixed(2)+'x';if(sample.source&&ctx){sample.rate=(sample.rate||previousSpeed)*(sample.speed/previousSpeed);const bend=Math.pow(2,(window.soundPitchBend||0)/12);sample.source.playbackRate.setTargetAtTime(sample.rate*bend,ctx.currentTime,.015);if(sample.secondSource)sample.secondSource.playbackRate.setTargetAtTime(sample.rate*bend*(sample.dualSpeed||1),ctx.currentTime,.015)}});
 
 // POSITION moves the trim window; SNAP selects a slice from a stable reference.
@@ -2229,6 +2229,7 @@ let wheelMarkerB=false;window.addEventListener('soundsculptor-sample-wheel-ab',e
 })();
 sampleDial('sampleZoom',0,v=>{fixedWaveCenter=sample.buffer?wavePlayhead():null;sample.zoom=Math.pow(16,v);$('sampleZoomValue').textContent=sample.zoom.toFixed(1)+'×';drawSample()});
 
+  window.SoundsculptorSampleBankControls={setSpeed:v=>{const el=$('sampleSpeed');if(el){el.setNormalized?.(v);}},setSync:v=>{const el=$('sliceSyncDial');if(el){window.SoundsculptorSetSliceSync?.(Math.round(v*4));}},setDual:(i,v)=>[setDualOffset,setDualMix,setDualSpeed][i]?.(v),getDual:()=>[sample.dualOffset,sample.dualEnd,(Math.log(Math.max(.25,sample.dualSpeed)/.25)/Math.log(16))].map(clamp01),getSpeed:()=>Math.log(Math.max(.25,sample.speed)/.25)/Math.log(16),getSync:()=>sliceSyncMode/4};
 window.SoundsculptorSampleTopControls={
  get(){if(!sample.buffer)return [0,1,0,0];const d=sample.buffer.duration,w=sample.end-sample.start;return [sample.start/d,sample.end/d,d>w?sample.start/(d-w):0,Math.log(Math.max(1,sample.zoom))/Math.log(16)].map(v=>Math.max(0,Math.min(1,v)));},
  set(name,value){const v=Math.max(0,Math.min(1,Number(value)||0));if(!sample.buffer)return;
@@ -3704,10 +3705,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const knobs=[...top.querySelectorAll('.universal-test-knob')].slice(0,4);
   const labels=[...top.querySelectorAll('.universal-test-label')].slice(0,4);
   const readout=window.SoundsculptorParameterReadout;
-  const isSample=()=>(window.SoundsculptorShiftMode??0)===0 && (window.SoundsculptorUniversalPages?.get()?.module==='SAMPLE') && window.SoundsculptorUniversalPages?.get()?.page===1;
-  const values=()=>window.SoundsculptorSampleTopControls?.get()||[0,1,0,0];
-  function apply(i,v){const names=['START','END','POSITION','ZOOM'];v=Math.max(0,Math.min(1,v));window.SoundsculptorSampleTopControls?.set(names[i],v);sync();readout?.show(names[i],Math.round(v*100)+'%');}
-  function sync(){if(!isSample())return;const v=values();knobs.forEach((k,i)=>{const marker=k.querySelector('.universal-test-marker');if(marker)marker.style.transform='rotate('+(-135+270*v[i])+'deg)';k.setAttribute('aria-valuenow',String(Math.round(v[i]*100)));labels[i].textContent=['START','END','POSITION','ZOOM'][i];});}
+    const state=()=>window.SoundsculptorUniversalPages?.get();
+  const isSample=()=> (window.SoundsculptorShiftMode??0)===0 && state()?.module==='SAMPLE' && state()?.page===1;
+    let bank=0;
+    const bankButtons=[...top.querySelectorAll('.universal-bank-button')].slice(0,4);
+    const assignments=[['START','END','POSITION','ZOOM'],['A SPEED','SYNC','',''],['DUAL OFFSET','DUAL END','DUAL SPEED','']];
+    const values=()=>{const api=window.SoundsculptorSampleBankControls;return bank===0?(window.SoundsculptorSampleTopControls?.get()||[0,1,0,0]):bank===1?[api?.getSpeed()??.5,api?.getSync()??0,.5,.5]:[...(api?.getDual()||[0,1,.5]),.5];};
+    function apply(i,v){if(!isSample()||bank===3||!assignments[bank]?.[i])return;v=Math.max(0,Math.min(1,v));const name=assignments[bank][i],api=window.SoundsculptorSampleBankControls;
+      if(bank===0)window.SoundsculptorSampleTopControls?.set(name,v);
+      else if(bank===1){if(i===0)api?.setSpeed(v);if(i===1)api?.setSync(v);}
+      else if(bank===2&&i<3)api?.setDual(i,v);
+      sync();readout?.show(name,Math.round(v*100)+'%');}
+    function sync(){if(!isSample())return;const v=values();knobs.forEach((k,i)=>{const marker=k.querySelector('.universal-test-marker');if(marker)marker.style.transform='rotate('+(-135+270*v[i])+'deg)';k.setAttribute('aria-valuenow',String(Math.round(v[i]*100)));labels[i].textContent=assignments[bank]?.[i]||'';});bankButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===3?!!document.getElementById('dualSample')?.checked:bank===i)));}
+    bankButtons.forEach((b,i)=>b.addEventListener('click',e=>{if(!isSample())return;e.preventDefault();e.stopImmediatePropagation();if(i===3){const dual=document.getElementById('dualSample');if(dual){dual.checked=!dual.checked;dual.dispatchEvent(new Event('change',{bubbles:true}));}sync();return;}bank=i;sync();readout?.show('BANK','ABC'[i]);},true));
   knobs.forEach((k,i)=>{let drag=null;k.addEventListener('pointerdown',e=>{if(!isSample())return;drag={id:e.pointerId,y:e.clientY,start:values()[i]};k.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation();},true);
    k.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId||!isSample())return;apply(i,drag.start+(drag.y-e.clientY)/160);e.preventDefault();e.stopImmediatePropagation();},true);
    for(const name of ['pointerup','pointercancel'])k.addEventListener(name,e=>{if(drag?.id===e.pointerId){drag=null;e.stopImmediatePropagation();}},true);
