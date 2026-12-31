@@ -2684,8 +2684,9 @@ if(sync&&dual){const dial=sync.closest('.slice-dial');if(dial)dual.append(dial);
  if(!track||!mode||!edit)return;
  const row=document.createElement('div');row.className='sample-mode-shift-row';
  const shift=document.createElement('button');shift.type='button';shift.id='sampleShiftToggle';shift.textContent='SHIFT';shift.setAttribute('aria-pressed','false');
- // The filename and button row already occupy their final positions in HTML.
- // Do not relocate the routing, filename, buttons, or editing toolbar.
+ // Place the existing sample filename row immediately after the waveform viewer.
+ const filenameRow=track.querySelector('.sample-title'),waveViewer=track.querySelector('.sample-wave-wrap');
+ if(filenameRow&&waveViewer)waveViewer.insertAdjacentElement('afterend',filenameRow);
  const imports=track.querySelector('.sample-buttons');
  if(imports)imports.append(shift);
  shift.addEventListener('click',()=>{const active=shift.getAttribute('aria-pressed')!=='true';shift.setAttribute('aria-pressed',String(active));window.soundsculptorShift=active;window.dispatchEvent(new CustomEvent('soundsculptor-shift-change',{detail:{active}}));});
