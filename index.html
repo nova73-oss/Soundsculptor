@@ -3861,4 +3861,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </style>
 <script id="soundsculptor-move-sample-filename">
 (()=>{function move(){const track=document.querySelector('#samplePlayer .sample-track');if(!track)return;const title=track.querySelector('.sample-title'),buttons=track.querySelector('.sample-buttons');if(title&&buttons&&buttons.nextElementSibling!==title){buttons.after(title);requestAnimationFrame(()=>window.dispatchEvent(new Event('soundsculptor-wave-layout')))}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',move,{once:true});else move()})();
+</script><style id="soundsculptor-header-controls-spacing-final">
+/* Preserve the logo's dimensions and left anchor; reduce only the gap beneath it. */
+#samplePlayer > .rackhead{margin-bottom:0!important}
+#samplePlayer .sample-track{margin-top:3px!important;padding-top:4px!important}
+#samplePlayer .sample-track .sample-title{margin:7px 0 8px!important;padding:0!important}
+#samplePlayer .sample-track .sample-buttons{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important}
+#samplePlayer .sample-track .sample-buttons > .module-reset{position:static!important;transform:none!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:30px!important;margin:0!important;padding:0 2px!important;min-width:0!important;font:600 clamp(9px,2.2vw,11px) system-ui!important;color:#c7bca8!important;border:1px solid #4f514e!important;border-radius:3px!important;background:linear-gradient(145deg,#464442,#222424)!important;box-shadow:inset 0 3px 9px #121212!important}
+#samplePlayer .sample-range.sample-footer-empty-four{margin-top:17px!important;padding-top:6px!important}
+</style>
+<script id="soundsculptor-reset-to-sample-button-row">
+(()=>{function move(){const root=document.getElementById('samplePlayer');if(!root)return;const buttons=root.querySelector('.sample-track .sample-buttons'),reset=root.querySelector('.module-reset');if(!buttons||!reset)return;if(reset.parentElement!==buttons)buttons.append(reset);reset.setAttribute('aria-label','Reset Sample Player');requestAnimationFrame(()=>window.dispatchEvent(new Event('soundsculptor-wave-layout')))}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',move,{once:true});else move()})();
 </script></body></html>
