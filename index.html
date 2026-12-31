@@ -2374,7 +2374,7 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
    function set(n){trimSnapEdges=null;setFrozenEdges=null;mode=Math.max(0,Math.min(12,Math.round(n)));const counts=[0,2,2,4,4,8,8,16,16,0,0,0,0];sample.slices=counts[mode];freeSlices=mode>=9;autoSlice=[2,4,6,8].includes(mode);if(freeSlices)window.setAutoResolution?.(mode-8);else window.setAutoResolution?.(0);sliceCache=null;positionSnapEdges=null;
     el.querySelector('i').style.transform='rotate('+(-135+270*mode/12)+'deg)';el.setAttribute('aria-valuenow',mode);$('sliceValue').textContent=labels[mode];
     drawSample();if(playing){if($('sampleShuffle').checked){if(!startShuffle())stopSample()}else if(!startOrderedSlices()&&!startWholeSampleSync())playSample(ctx.currentTime+.01)}updateSliceDials();status('Pad slices: '+labels[mode]);}
-   let y=0,old=0;el.addEventListener('pointerdown',e=>{y=e.clientY;old=mode;el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(el.hasPointerCapture(e.pointerId))set(old+Math.round((y-e.clientY)/22))});el.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){e.preventDefault();set(mode+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1))}});el.addEventListener('dblclick',()=>set(0));set(0);window.resetSliceMode=()=>set(0);
+   let y=0,old=0;el.addEventListener('pointerdown',e=>{y=e.clientY;old=mode;el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(el.hasPointerCapture(e.pointerId))set(old+Math.round((y-e.clientY)/22))});el.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){e.preventDefault();set(mode+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1))}});el.addEventListener('dblclick',()=>set(0));set(0);window.SoundsculptorSetSliceMode=set;window.resetSliceMode=()=>set(0);
   })();
 
   // Session-only independent audio slice library, survives sampler clear/reset.
@@ -3625,47 +3625,33 @@ window.SoundsculptorUniversalPages={activate,register:(id,definitions)=>{if(!id|
 </style><script id="shift-two-region-controller">
 (function(){'use strict';
 function init(){
- const root=document.getElementById('samplePlayer'),row=document.getElementById('universalTestDials'),wheel=root?.querySelector('.sampler-wheel-track');if(!row||!wheel)return;
- const knobs=[...row.querySelectorAll('.universal-test-knob')].slice(0,4),buttons=[...row.querySelectorAll('.universal-bank-button')],labels=[...row.querySelectorAll('.universal-test-label')].slice(0,4);
- const originals=labels.map(x=>x.textContent),names=['SLICE','PITCH','END','FADE'];
- const selected=new Set();let mode=false,activeRegion=0;
- const memory=()=>document.getElementById('sampleSlicePanel');
- const inputs=()=>['sliceModeDial','slicePitchDial','sliceEndDial','sliceFadeDial'].map(id=>document.getElementById(id));
-
- const status=(n,v)=>window.SoundsculptorParameterReadout?.show(n,v);
- function refresh(){row.classList.toggle('shift-two',mode);wheel.classList.toggle('shift-two',mode);wheel.classList.toggle('shift-wheel-active',mode||window.SoundsculptorShiftMode===1);buttons.forEach((b,i)=>{b.textContent=mode?['◀','MAP','VIEW','▶'][i]:['A','B','C','D'][i];b.setAttribute('aria-label',mode?['Previous region','Map regions to memory','Memory view','Next region'][i]:'Select dial bank '+['A','B','C','D'][i]);});labels.forEach((x,i)=>x.textContent=mode?names[i]:originals[i]);knobs.forEach((k,i)=>k.classList.toggle('wheel-armed',mode&&selected.has(i)));}
- function apply(i,v){
-  const target=inputs()[i];if(!target)return;
-  const min=Number(target.min??target.getAttribute('aria-valuemin')??0),max=Number(target.max??target.getAttribute('aria-valuemax')??100);
-  const value=Math.max(min,Math.min(max,min+v*(max-min)));
-  if(target.matches('input')){target.value=String(value);target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));}
-  else{target.setAttribute('aria-valuenow',String(value));target.dispatchEvent(new CustomEvent('input',{bubbles:true,detail:{value,normalized:v}}));}
-  status(names[i],Math.round(value*100)/100);
+ const row=document.getElementById('universalTestDials'),root=document.getElementById('samplePlayer');
+ if(!row||!root)return;
+ const knobs=Array.from(row.querySelectorAll('.universal-test-knob')).slice(0,4);
+ const labels=Array.from(row.querySelectorAll('.universal-test-label')).slice(0,4);
+ const buttons=Array.from(row.querySelectorAll('.universal-bank-button')).slice(0,4);
+ const wheel=root.querySelector('.sampler-wheel-track');
+ const names=['SLICE','PITCH','END','FADE'],original=labels.map(x=>x.textContent);
+ const armed=new Set(),values=[0,0.5,1,0];let mode=window.SoundsculptorShiftMode===2;
+ const clamp=v=>Math.max(0,Math.min(1,v));
+ function target(name){return Array.from(document.querySelectorAll('#sampleSlicePanel .slice-dial')).find(el=>el.querySelector('label')?.textContent.trim()===name)?.querySelector('input[type="range"]');}
+ function apply(i,v){v=clamp(v);values[i]=v;const name=names[i];
+  if(i===0){if(typeof window.SoundsculptorSetSliceMode==='function')window.SoundsculptorSetSliceMode(Math.round(v*12));}
+  else{const input=target(name);if(!input)return false;const min=Number(input.min),max=Number(input.max),step=Number(input.step)||1;input.value=String(Math.max(min,Math.min(max,Math.round((min+v*(max-min))/step)*step)));input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}
+  const slot=knobs[i];if(slot){slot.style.setProperty('--angle',(-135+270*v)+'deg');slot.style.setProperty('--dial-angle',(-135+270*v)+'deg');slot.setAttribute('aria-valuenow',String(Math.round(v*100)));}
+  window.SoundsculptorParameterReadout?.show(name,i===0?String(Math.round(v*12)):String(target(name)?.value??Math.round(v*100)));return true;
  }
-
- // Capture bank-button clicks before the original bank-selection handler.
- buttons.forEach((b,i)=>b.addEventListener('click',e=>{if(!mode)return;e.preventDefault();e.stopImmediatePropagation();if(i===0||i===3){document.getElementById(i===0?'slicePrev':'sliceNext')?.click();activeRegion+=i===0?-1:1;status('REGION',Math.max(1,activeRegion+1));}else if(i===1){const panel=memory();if(panel){panel.querySelector('#slicePadAuto')?.click();status('MAP','REGIONS TO PADS');}}else{memory()?.querySelector('#slicePadView')?.click();status('VIEW','TOGGLE');}},true));
- // SHIFT2 rotary movement uses the existing memory parameter engine.
- knobs.forEach((k,i)=>{let start=null;
-  k.addEventListener('pointerdown',e=>{if(!mode)return;start={id:e.pointerId,y:e.clientY,x:e.clientX,v:0.5};k.setPointerCapture?.(e.pointerId);e.stopImmediatePropagation();},true);
-  k.addEventListener('pointermove',e=>{if(!mode||!start||e.pointerId!==start.id)return;
-   const v=Math.max(0,Math.min(1,start.v+(start.y-e.clientY)/160+(e.clientX-start.x)/320));apply(i,v);
-   e.preventDefault();e.stopImmediatePropagation();},true);
-  k.addEventListener('pointerup',e=>{if(!mode||!start||e.pointerId!==start.id)return;
-   const moved=Math.hypot(e.clientX-start.x,e.clientY-start.y)>7;start=null;
-   if(moved){e.preventDefault();e.stopImmediatePropagation();}
-  },true);
+ function sync(){if(!mode)return;labels.forEach((x,i)=>x.textContent=names[i]);buttons.forEach((b,i)=>{b.textContent=['◀','MAP','VIEW','▶'][i];b.setAttribute('aria-label',['Previous region','Map regions','Memory view','Next region'][i]);});knobs.forEach((k,i)=>k.classList.toggle('wheel-armed',armed.has(i)));}
+ function refresh(){row.classList.toggle('shift-two',mode);wheel?.classList.toggle('shift-two',mode);if(mode)sync();else{labels.forEach((x,i)=>x.textContent=original[i]);buttons.forEach((b,i)=>b.textContent='ABCD'[i]);knobs.forEach(k=>k.classList.remove('wheel-armed'));}}
+ knobs.forEach((k,i)=>{let drag=null;
+  k.addEventListener('pointerdown',e=>{if(!mode)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,v:values[i],moved:false};k.setPointerCapture?.(e.pointerId);e.preventDefault();e.stopImmediatePropagation();},true);
+  k.addEventListener('pointermove',e=>{if(!mode||!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>6)drag.moved=true;if(drag.moved)apply(i,drag.v-dy/160+dx/320);e.preventDefault();e.stopImmediatePropagation();},true);
+  k.addEventListener('pointerup',e=>{if(!mode||!drag||drag.id!==e.pointerId)return;if(!drag.moved){armed.has(i)?armed.delete(i):armed.add(i);sync();}drag=null;e.preventDefault();e.stopImmediatePropagation();},true);
+  k.addEventListener('pointercancel',()=>{drag=null;},true);
  });
- knobs.forEach((k,i)=>k.addEventListener('pointerup',e=>{if(!mode)return;selected.has(i)?selected.delete(i):selected.add(i);refresh();e.stopImmediatePropagation();},true));
- let pointer=null;
- wheel.addEventListener('pointerdown',e=>{if(!mode)return;pointer=e.pointerId;wheel.setPointerCapture(e.pointerId);move(e);e.stopImmediatePropagation();e.preventDefault();},true);
- wheel.addEventListener('pointermove',e=>{if(!mode||pointer!==e.pointerId)return;move(e);e.stopImmediatePropagation();},true);
- for(const type of ['pointerup','pointercancel','lostpointercapture'])wheel.addEventListener(type,e=>{if(!mode||pointer!==e.pointerId)return;pointer=null;e.stopImmediatePropagation();},true);
- function move(e){const r=wheel.getBoundingClientRect(),v=Math.max(0,Math.min(1,(e.clientX-r.left)/Math.max(1,r.width)));wheel.style.setProperty('--wheel-left',(83*v)+'%');selected.forEach(i=>apply(i,v));}
- window.addEventListener('soundsculptor-global-shift',e=>{
-  mode=e.detail?.mode===2;
-  refresh();
- });refresh();
+ buttons.forEach((b,i)=>b.addEventListener('click',e=>{if(!mode)return;e.preventDefault();e.stopImmediatePropagation();const ids=['slicePadPrev','slicePadAuto','slicePadView','slicePadNext'];const el=document.getElementById(ids[i]);el?.click();},true));
+ window.SoundsculptorShift2DialControl={applyWheel(v){if(!mode||!armed.size)return false;armed.forEach(i=>apply(i,v));return true;},apply,armed};
+ window.addEventListener('soundsculptor-global-shift',e=>{mode=e.detail?.mode===2;refresh();});refresh();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
