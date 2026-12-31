@@ -1169,13 +1169,12 @@ window.SoundsculptorSamplerAudio=Object.freeze({
  },
  fxSettings(){return {...samplerFxState.settings};},
  fxImpulse(){return null;},
- sampleInputs(){return {};},
  acquire(){
   // Sample playback and recording share the sampler-owned context.
   if(!samplerContext||samplerContext.state==='closed'){
    samplerContext=new (window.AudioContext||window.webkitAudioContext)();
   }
-  return {context:samplerContext,recordOutput:null};
+  return {context:samplerContext};
  }
 });
 </script>
@@ -1183,7 +1182,7 @@ window.SoundsculptorSamplerAudio=Object.freeze({
 (function(){'use strict';
 const $=id=>document.getElementById(id), tracks=Array.from({length:4},()=>({buffer:null,level:.5,mute:false,source:null}));
 const sample={buffer:null,level:.5,mute:false,dual:false,dualOffset:0,dualEnd:1,loopB:false,dualMix:.5,dualSpeed:1,secondSource:null,start:0,end:0,loop:false,source:null,gain:null,speed:1,reverse:false,reverseBuffer:null,route:"DIRECT",retrigger:"FREE",started:0,rate:1,ringOsc:null,ringGain:null,amp:{attack:.005,decay:.1,sustain:1,release:.02},env:null,fadeBuffer:null,slices:0,zoom:1};
-let sampleCaptureBus=null,sampleCaptureContext=null,captureInput=null,padRecordingStarting=false;let ctx=null,output=null,processor=null,silent=null,recording=-1,playing=false,looping=true,origin=0,loopSeconds=0,recordedFrames=0,chunksL=[],chunksR=[],scheduled=[],timer=null;
+let sampleCaptureBus=null,sampleCaptureContext=null,captureInput=null,padRecordingStarting=false;let ctx=null,processor=null,silent=null,recording=-1,playing=false,looping=true,origin=0,loopSeconds=0,recordedFrames=0,chunksL=[],chunksR=[],scheduled=[],timer=null;
   // X-FADE operates on the A timeline; B retains its absolute offset.
   const mixTone={gain:0};let mixGainNodes=[];
 function connectMixTone(input,audio){
@@ -1282,7 +1281,7 @@ function ready(){
  const selected=audio.acquire();
  if(!selected){alert('Sampler audio is unavailable in this browser.');return false;}
  ctx=selected.context;
- output=selected.recordOutput;
+ 
  if(ctx.state==='suspended')ctx.resume().catch(console.warn);
  return true;
 }
