@@ -976,7 +976,7 @@ window.SoundsculptorLFOCore=Object.freeze({wave:speedLfoWave,value:speedLfoValue
 #sampleMemoryPads .slice-banks{display:flex;align-items:center;justify-content:flex-end;gap:clamp(9px,2.5vw,18px);flex-shrink:0}
 #samplePlayer #sampleMemoryPads .slice-banks button{appearance:none;border:0!important;background:none!important;box-shadow:none!important;padding:5px 2px;color:#81735d;font:600 12px system-ui;min-width:18px}
 #samplePlayer #sampleMemoryPads .slice-banks button.active{color:#d7b778!important}
-#sampleMemoryPads .slice-pad-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;margin:0 0 17px}
+#sampleMemoryPads .slice-pad-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;margin:0 0 17px}
 #samplePlayer #sampleMemoryPads .slice-pad-grid button{position:relative;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:clamp(26.25px,6vw,46.5px);min-height:26.25px;padding:0;border:1px solid #383d3a!important;border-radius:3px!important;background:#171918!important;box-shadow:inset 0 2px 3px #101211!important;color:#777d7c!important;font:600 11px system-ui!important;touch-action:none;user-select:none}
 #samplePlayer #sampleMemoryPads .slice-pad-grid button.assigned{color:#c9a76d!important}
 #samplePlayer #sampleMemoryPads .slice-pad-grid button.selected{outline:1px solid #718ea3!important;outline-offset:-1px}
@@ -3301,7 +3301,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();</script>
-<style id="sample-footer-four-empty">#samplePlayer .sample-range.sample-footer-empty-four{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}#samplePlayer .sample-footer-inert .sample-knob{cursor:default;pointer-events:none}#samplePlayer .sample-footer-inert{pointer-events:none}</style>
+<style id="sample-footer-four-empty">#samplePlayer .sample-range.sample-footer-empty-four{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}#samplePlayer .sample-footer-inert .sample-knob{cursor:default;pointer-events:none;border:3px solid #4b4d4c!important;background:#050606!important;box-shadow:none!important}#samplePlayer .sample-footer-inert{pointer-events:none}</style>
 <style id="soundsculptor-sample-compatibility">#samplePlayer #sampleDialCompatibility{display:none!important}</style><script id="soundsculptor-keyboard-mapping">
 (function(){'use strict';
 function init(){const root=document.getElementById('samplePlayer'),key=document.getElementById('sampleKeyOpen');if(!root||!key)return;
