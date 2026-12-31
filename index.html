@@ -3459,8 +3459,25 @@ rootButton.addEventListener('click',()=>{rootMode=rootMode==='MID'?'LEFT':rootMo
 function move(e){const r=track.getBoundingClientRect();if(r.width)set(((e.clientX-r.left)/r.width-.5)*2)}
 track.addEventListener('pointerdown',e=>{drag=true;waveStartX=e.clientX;waveStartPosition=wavePosition;track.setPointerCapture(e.pointerId);if(page!==0)move(e)});track.addEventListener('pointermove',e=>{if(!drag)return;if(page===0){const r=track.getBoundingClientRect();wavePosition=Math.max(0,Math.min(1,waveStartPosition+(e.clientX-waveStartX)/Math.max(1,r.width)));set(wavePosition*2-1);}else move(e)});for(const type of ['pointerup','pointercancel','lostpointercapture'])track.addEventListener(type,()=>{if(!drag)return;drag=false;if(spring&&page!==0)set(rootNeutral())});
 track.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();set(value+(e.key==='ArrowRight'?.05:- .05))}else if(e.key==='Home'){e.preventDefault();set(rootNeutral())}});
-open.addEventListener('click',()=>{const opening=panel.hidden;panel.hidden=!panel.hidden;if(opening)selectPage(0);open.setAttribute('aria-expanded',String(!panel.hidden))});  window.addEventListener('soundsculptor-global-shift',e=>{if(e.detail?.active){stopPitchAnimation();stopAmpAnimation();window.dispatchEvent(new CustomEvent('soundsculptor-sampler-wheel',{detail:{mode:'OFF',value:0}}));window.dispatchEvent(new CustomEvent('soundsculptor-sample-wheel-wave',{detail:{mode:'OFF',value:0}}));window.dispatchEvent(new CustomEvent('soundsculptor-sample-wheel-grain',{detail:{mode:'OFF',value:0}}));window.dispatchEvent(new CustomEvent('soundsculptor-sample-wheel-internal',{detail:{page:'OFF',mode:'OFF',value:0}}));}else{set(rootNeutral());refreshPitchAnimation();refreshAmpAnimation();}});
-window.addEventListener('blur',()=>{if(spring&&page!==0)set(rootNeutral())});render();set(rootNeutral());}
+open.addEventListener('click',()=>{const opening=panel.hidden;panel.hidden=!panel.hidden;if(opening)selectPage(0);open.setAttribute('aria-expanded',String(!panel.hidden))});  window.addEventListener('soundsculptor-global-shift',e=>{if(e.detail?.active){stopPitchAnimation();stopAmpAnimation();window.dispatchEvent(new CustomEvent('soundsculptor-sampler-wheel',{detail:{mode:'OFF',value:0}}));window.dispatchEvent(new CustomEvent('soundsculptor-sample-wheel-wave',{detail:{mode:'OFF',value:0}}));window.dispatchEvent(new CustomEvent('soundsculptor-sample-wheel-grain',{detail:{mode:'OFF',value:0}}));window.dispatchEvent(new CustomEvent('soundsculptor-sample-wheel-internal',{detail:{page:'OFF',mode:'OFF',value:0}}));}});
+  // Separate NORMAL and SHIFT wheel profiles, sharing the original physical wheel and settings panel.
+  const normalProfile=()=>({spring,rootMode,span:spanField.value,increment:incrField.value,curveMode,value});
+  let normalSaved=null,shiftSaved={spring:false,rootMode:'LEFT',span:'p:100',increment:'0',curveMode:'LINEAR',value:-1};
+  function applyProfile(p){
+    spring=!!p.spring;springButton.classList.toggle('active',spring);springButton.setAttribute('aria-pressed',String(spring));
+    rootMode=['LEFT','MID','RIGHT'].includes(p.rootMode)?p.rootMode:'LEFT';rootButton.lastChild.textContent=rootMode==='MID'?'CENTRE':rootMode;
+    spanField.value=p.span||'p:100';if(!spanField.value)spanField.value='p:100';
+    if(spanField.value.startsWith('s:'))pitchSpan=Number(spanField.value.slice(2));else percentSpan=Number(spanField.value.slice(2));
+    incrField.value=p.increment||'0';if(!incrField.value)incrField.value='0';increment=incrField.value==='0'?0:Number(incrField.value.slice(2));
+    curveMode=p.curveMode||'LINEAR';curveButton.textContent=curveMode==='LINEAR'?'LIN':curveMode;
+    window.SoundsculptorWheelStep=increment>0;set(Number.isFinite(p.value)?p.value:rootNeutral());
+  }
+  window.addEventListener('soundsculptor-global-shift',e=>{
+    if(e.detail?.active){normalSaved=normalProfile();applyProfile(shiftSaved);stopPitchAnimation();stopAmpAnimation();}
+    else if(normalSaved){shiftSaved=normalProfile();applyProfile(normalSaved);normalSaved=null;refreshPitchAnimation();refreshAmpAnimation();}
+  });
+  window.SoundsculptorSampleWheelProfile={get:()=>normalProfile(),shift:()=>({...shiftSaved})};
+  window.addEventListener('blur',()=>{if(spring&&page!==0)set(rootNeutral())});render();set(rootNeutral());}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();</script><style id="sample-session-dial-bank-style">#samplePlayer .sample-range:has(.session-dial-slot){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#samplePlayer .session-dial-slot{min-width:0;display:flex;flex-direction:column;align-items:center}#samplePlayer .session-dial-slot>.sample-dial{width:100%;min-width:0}#samplePlayer .session-dial-assign{margin-top:7px;width:100%;min-width:0;background:#242625;color:#c9a76d;border:1px solid #5b5549;border-radius:2px;font:10px system-ui;text-align:center;padding:4px 0}#samplePlayer .session-dial-slot .slice-future-dial .sample-knob{pointer-events:none}</style><script id="sample-session-dial-bank">
 (()=>{
@@ -3567,15 +3584,15 @@ window.SoundsculptorUniversalPages={activate,register:(id,definitions)=>{if(!id|
 (function(){'use strict';
  function init(){
   const track=document.querySelector('#samplePlayer .sampler-wheel-track');if(!track)return;
-  let pointer=null,position=.5;
+  let pointer=null,position=0;
   const shifted=()=>!!window.SoundsculptorGlobalShift;
-  function set(v){position=Math.max(0,Math.min(1,v));track.style.setProperty('--wheel-left',(position*83)+'%');track.setAttribute('aria-valuenow',String(Math.round((position*2-1)*100)));window.SoundsculptorWheelDialOverride?.apply(position);}
+  function set(v){position=Math.max(0,Math.min(1,v));track.style.setProperty('--wheel-left',(position*83)+'%');track.setAttribute('aria-valuenow',String(Math.round((position*2-1)*100)));const p=window.SoundsculptorSampleWheelProfile?.get()||{};let x=position;const root=p.rootMode||'LEFT';if(root==='RIGHT')x=position;else if(root==='MID')x=position;const span=p.span||'p:100';const scale=span.startsWith('p:')?Math.max(0,Math.min(1,Number(span.slice(2))/100)):1;let delta=x-(root==='MID'?.5:root==='RIGHT'?1:0);delta*=scale;const curve=p.curveMode||'LINEAR';const sign=Math.sign(delta),m=Math.abs(delta);delta=sign*(curve==='EXP'?m*m:curve==='INV EXP'?1-(1-m)*(1-m):m);x=Math.max(0,Math.min(1,(root==='MID'?.5:root==='RIGHT'?1:0)+delta));const inc=p.increment||'0';if(inc.startsWith('p:')){const step=Number(inc.slice(2))/100;if(step>0)x=Math.round(x/step)*step;}window.SoundsculptorWheelDialOverride?.apply(Math.max(0,Math.min(1,x)));}
   function move(e){const r=track.getBoundingClientRect();if(r.width)set((e.clientX-r.left)/r.width);}
   track.addEventListener('pointerdown',e=>{if(!shifted()||(e.pointerType==='mouse'&&e.button!==0))return;pointer=e.pointerId;track.setPointerCapture(e.pointerId);move(e);e.preventDefault();e.stopImmediatePropagation();},true);
   track.addEventListener('pointermove',e=>{if(!shifted()||pointer!==e.pointerId)return;move(e);e.preventDefault();e.stopImmediatePropagation();},true);
   for(const type of ['pointerup','pointercancel','lostpointercapture'])track.addEventListener(type,e=>{if(pointer!==e.pointerId)return;pointer=null;if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();},true);
   track.addEventListener('keydown',e=>{if(!shifted()||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;set(e.key==='Home'?0:e.key==='End'?1:position+(e.key==='ArrowRight'?.01:-.01));e.preventDefault();e.stopImmediatePropagation();},true);
-  window.addEventListener('soundsculptor-global-shift',e=>{const on=!!e.detail?.active;track.classList.toggle('shift-wheel-active',on);if(on){position=.5;set(position);}else{pointer=null;track.style.removeProperty('--wheel-left');track.setAttribute('aria-valuenow','-100');}});
+  window.addEventListener('soundsculptor-global-shift',e=>{const on=!!e.detail?.active;track.classList.toggle('shift-wheel-active',on);if(on){const p=window.SoundsculptorSampleWheelProfile?.get()||{};position=p.rootMode==='RIGHT'?1:p.rootMode==='MID'?.5:0;set(position);}else{pointer=null;track.style.removeProperty('--wheel-left');const p=window.SoundsculptorSampleWheelProfile?.get();if(p)track.setAttribute('aria-valuenow',String(Math.round(p.value*100)));}});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
