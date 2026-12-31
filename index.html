@@ -3468,18 +3468,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const row=document.createElement('div');row.id='universalTestDials';row.setAttribute('aria-label','Universal parameter controls');
  const pages={SAMPLE:[['START','END','POSITION','ZOOM'],['SPEED','OFFSET','GAIN','FREE']],MEM:[['SLICE','PITCH','GAIN','END'],['FADE','FREE','FREE','FREE']],GRAIN:[['POSITION','GRAIN SIZE','DENSITY','SPRAY'],['JITTER','FREE','FREE','FREE']],EQ:[['LOW','MID','HIGH','GAIN'],['FREQ','Q','LEVEL','FREE']]};
  const saved={SAMPLE:0,MEM:0,GRAIN:0,EQ:0};let context='SAMPLE',page=0;
+ const positions=Object.create(null);function positionKey(i){return context+':'+page+':'+i;}
  const nameEl=readout.querySelector('.parameter-name'),valueEl=readout.querySelector('.parameter-value');
  const pageText=document.createElement('span');pageText.className='universal-page-status';pageText.setAttribute('aria-live','polite');readout.append(pageText);
  const slots=[];
  function show(label,value){if(window.SoundsculptorParameterReadout)window.SoundsculptorParameterReadout.show(label,value);}
- function update(){const all=pages[context]||pages.SAMPLE;page=Math.max(0,Math.min(all.length-1,page));saved[context]=page;pageText.textContent='PAGE: '+(page+1)+'/'+all.length;slots.forEach((slot,i)=>{slot.label.textContent=all[page][i]||'FREE';slot.knob.setAttribute('aria-label',slot.label.textContent)});}
+ function update(){const all=pages[context]||pages.SAMPLE;page=Math.max(0,Math.min(all.length-1,page));saved[context]=page;pageText.textContent='PAGE: '+(page+1)+'/'+all.length;slots.forEach((slot,i)=>{slot.label.textContent=all[page][i]||'FREE';slot.knob.setAttribute('aria-label',slot.label.textContent);slot.restore()});}
  for(let i=0;i<5;i++){
   const wrap=document.createElement('div');wrap.className='universal-test-dial';
   const knob=document.createElement('div');knob.className='universal-test-knob';knob.setAttribute('role','slider');knob.tabIndex=0;
   const marker=document.createElement('i');marker.className='universal-test-marker';if(i<4)knob.append(marker);else knob.classList.add('universal-page-knob');
   const label=document.createElement('span');label.className='universal-test-label';label.textContent=i===4?'PAGE':'FREE';wrap.append(knob,label);row.append(wrap);
-  if(i<4){let v=.5;marker.style.transform='rotate(0deg)';slots.push({knob,label});let y=0,initial=0;
-   function set(x){v=Math.max(0,Math.min(1,x));marker.style.transform='rotate('+(-135+270*v)+'deg)';knob.setAttribute('aria-valuenow',String(Math.round(v*100)));show(label.textContent,Math.round(v*100)+'%');}
+  if(i<4){let v=.5;marker.style.transform='rotate(0deg)';function restore(){v=positions[positionKey(i)]??.5;marker.style.transform='rotate('+((v-.5)*270)+'deg)';knob.setAttribute('aria-valuenow',String(Math.round(v*100)));}slots.push({knob,label,restore});let y=0,initial=0;
+   function set(x){v=Math.max(0,Math.min(1,x));positions[positionKey(i)]=v;marker.style.transform='rotate('+(-135+270*v)+'deg)';knob.setAttribute('aria-valuenow',String(Math.round(v*100)));show(label.textContent,Math.round(v*100)+'%');}
    knob.setAttribute('aria-valuemin','0');knob.setAttribute('aria-valuemax','100');knob.setAttribute('aria-valuenow','50');
    knob.addEventListener('pointerdown',e=>{y=e.clientY;initial=v;knob.setPointerCapture(e.pointerId);e.preventDefault()});
    knob.addEventListener('pointermove',e=>{if(knob.hasPointerCapture(e.pointerId))set(initial+(y-e.clientY)/140)});
