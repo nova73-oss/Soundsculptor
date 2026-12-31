@@ -1991,7 +1991,7 @@ function drawSample(){const canvas=$('sampleWave'),c=canvas.getContext('2d'),w=c
        const m=window.soundRegionMemorySelected(),head=window.soundRegionMemoryPadHead?.();let progress=null;
        if(head&&head.memory===m)progress=Math.max(0,Math.min(1,head.progress));
        else if(sample.source&&ctx){const elapsed=Math.max(0,(ctx.currentTime-sample.started)*Math.max(.001,sample.source.playbackRate.value)),duration=Math.max(.00001,m.end-m.start);progress=sample.source.loop?(elapsed%duration)/duration:Math.min(1,elapsed/duration);}
-       if(progress!==null){const x=(sample.reverse?1-progress:progress)*w;c.save();c.strokeStyle=window.SoundsculptorShiftMode===1?'#69b9ff':'#ff982e';c.lineWidth=2.5;c.shadowColor=c.strokeStyle;c.shadowBlur=5;c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();c.restore();}
+       if(progress!==null){const x=(sample.reverse?1-progress:progress)*w;c.save();c.strokeStyle='#69b9ff';c.lineWidth=2.5;c.shadowColor=c.strokeStyle;c.shadowBlur=5;c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();c.restore();}
      }c.lineWidth=1}
 // Refresh a running trimmed loop after a START/END/POSITION change.
 // The active source owns a pre-trimmed buffer, so its loop points alone cannot reach new audio.
@@ -2594,13 +2594,13 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
       const visibleStart=waveViewStart(),visibleDuration=buf.duration/Math.max(1,sample.zoom||1);
       const left=Math.max(0,Math.min(w,(m.start-visibleStart)/visibleDuration*w));
       const right=Math.max(0,Math.min(w,(m.end-visibleStart)/visibleDuration*w));
-      if(right>left){c.fillStyle=window.SoundsculptorShiftMode===1?'rgba(105,185,255,.25)':'rgba(255,145,47,.22)';c.fillRect(left,0,right-left,h);}
+      if(right>left){c.fillStyle='rgba(105,185,255,.25)';c.fillRect(left,0,right-left,h);}
       const fadeIn=Math.max(0,Math.min(1,Number(m.fadeIn)||0));
       if(fadeIn>0&&right>left){const x1=left+(right-left)*fadeIn,mid=h/2;
-        c.save();c.strokeStyle=window.SoundsculptorShiftMode===1?'#69b9ff':'#ffad62';c.lineWidth=1.5;
+        c.save();c.strokeStyle='#69b9ff';c.lineWidth=1.5;
         c.setLineDash([5,3]);c.beginPath();c.moveTo(left,mid);c.lineTo(x1,h*.07);c.moveTo(left,mid);c.lineTo(x1,h*.93);c.stroke();c.restore();}
       if(!viewOn)return;
-      c.save();c.beginPath();c.rect(0,0,w,h);c.clip();c.strokeStyle=window.SoundsculptorShiftMode===1?'rgba(105,185,255,.80)':'rgba(255,157,62,.65)';c.lineWidth=1.5;c.beginPath();
+      c.save();c.beginPath();c.rect(0,0,w,h);c.clip();c.strokeStyle='rgba(105,185,255,.80)';c.lineWidth=1.5;c.beginPath();
       const duration=Math.max(.000001,m.end-m.start);
       for(let x=0;x<w;x++){const t0=m.start+x/w*duration,t1=m.start+(x+1)/w*duration;
         const lo=Math.max(0,Math.floor(t0*sr)),hi=Math.min(data.length,Math.ceil(t1*sr));
