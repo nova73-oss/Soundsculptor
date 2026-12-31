@@ -971,16 +971,16 @@ window.SoundsculptorLFOCore=Object.freeze({wave:speedLfoWave,value:speedLfoValue
 </style><style id="region-memory-clean-css">
 #sampleSlicePanel[hidden],#sliceViewCanvas[hidden]{display:none!important}
 #samplePlayer #sampleSlicePanel{margin:8px 0;padding:12px 9px 14px;background:#191b1b;border-top:1px solid #766142;color:#c9a76d}
-#sampleSlicePanel .region-memory-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 13px}
-#sampleSlicePanel .slice-title{text-align:left;color:#c9a76d;font:600 12px system-ui;letter-spacing:.10em;margin:0}
-#sampleSlicePanel .slice-banks{display:flex;align-items:center;justify-content:flex-end;gap:clamp(9px,2.5vw,18px);flex-shrink:0}
-#samplePlayer #sampleSlicePanel .slice-banks button{appearance:none;border:0!important;background:none!important;box-shadow:none!important;padding:5px 2px;color:#81735d;font:600 12px system-ui;min-width:18px}
-#samplePlayer #sampleSlicePanel .slice-banks button.active{color:#d7b778!important}
-#sampleSlicePanel .slice-pad-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;margin:0 0 17px}
-#samplePlayer #sampleSlicePanel .slice-pad-grid button{position:relative;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:flex-end;width:100%;height:clamp(35px,8vw,62px);min-height:35px;padding:0 8px 5px;border:1px solid #383d3a!important;border-radius:3px!important;background:#171918!important;box-shadow:inset 0 2px 3px #101211!important;color:#777d7c!important;font:600 11px system-ui!important;touch-action:none;user-select:none}
-#samplePlayer #sampleSlicePanel .slice-pad-grid button.assigned{color:#c9a76d!important}
-#samplePlayer #sampleSlicePanel .slice-pad-grid button.selected{outline:1px solid #718ea3!important;outline-offset:-1px}
-#samplePlayer #sampleSlicePanel .slice-pad-grid button:active{background:#363b37!important}
+#sampleMemoryPads .region-memory-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 13px}
+#sampleMemoryPads .slice-title{text-align:left;color:#c9a76d;font:600 12px system-ui;letter-spacing:.10em;margin:0}
+#sampleMemoryPads .slice-banks{display:flex;align-items:center;justify-content:flex-end;gap:clamp(9px,2.5vw,18px);flex-shrink:0}
+#samplePlayer #sampleMemoryPads .slice-banks button{appearance:none;border:0!important;background:none!important;box-shadow:none!important;padding:5px 2px;color:#81735d;font:600 12px system-ui;min-width:18px}
+#samplePlayer #sampleMemoryPads .slice-banks button.active{color:#d7b778!important}
+#sampleMemoryPads .slice-pad-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;margin:0 0 17px}
+#samplePlayer #sampleMemoryPads .slice-pad-grid button{position:relative;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:flex-end;width:100%;height:clamp(35px,8vw,62px);min-height:35px;padding:0 8px 5px;border:1px solid #383d3a!important;border-radius:3px!important;background:#171918!important;box-shadow:inset 0 2px 3px #101211!important;color:#777d7c!important;font:600 11px system-ui!important;touch-action:none;user-select:none}
+#samplePlayer #sampleMemoryPads .slice-pad-grid button.assigned{color:#c9a76d!important}
+#samplePlayer #sampleMemoryPads .slice-pad-grid button.selected{outline:1px solid #718ea3!important;outline-offset:-1px}
+#samplePlayer #sampleMemoryPads .slice-pad-grid button:active{background:#363b37!important}
 #sampleSlicePanel .slice-dials{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:start;margin:0 0 14px}
 #sampleSlicePanel .slice-dial{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;text-align:center;color:#c9a76d;font:600 11px system-ui}
 #sampleSlicePanel .slice-dial output,#sampleSlicePanel .slice-dial #sliceValue{display:block;min-height:19px;color:#a7bbc5;font:600 12px system-ui;order:0}
@@ -994,6 +994,8 @@ window.SoundsculptorLFOCore=Object.freeze({wave:speedLfoWave,value:speedLfoValue
 #samplePlayer #sampleSlicePanel .slice-pad-tools button{appearance:none;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;color:#c9a76d!important;padding:9px 1px!important;font:600 clamp(9px,2vw,12px) system-ui!important;min-width:0;text-align:center}
 #samplePlayer #sampleSlicePanel .slice-pad-tools button.active{color:#9fc7dc!important}
 #sliceViewCanvas{position:absolute;inset:auto;width:auto;height:auto;pointer-events:none;z-index:5;border-radius:inherit}
+
+#samplePlayer #sampleMemoryPads{margin:8px 0 10px;padding:8px 0 0;color:#c9a76d}
 </style><style id="universal-parameter-readout-style">
 #samplePlayer .capture-wave-host{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
 #samplePlayer #sampleWave{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
@@ -2526,11 +2528,11 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
         return output;
       }
     const memory=Array(32).fill(null);let bank=0,slot=0,padMode=0,loopPad=-1,holdPad=-1,viewOn=false;
-    const padGrid=slicePanel.querySelector('.slice-pad-grid'),padStatus=document.getElementById('status');
+    const padBlock=document.createElement('div');padBlock.id='sampleMemoryPads';padBlock.setAttribute('aria-label','Region memory pads, banks A to D');padBlock.append(slicePanel.querySelector('.region-memory-heading'),slicePanel.querySelector('.slice-pad-grid'));document.querySelector('#samplePlayer .wave-edit-tools').insertAdjacentElement('beforebegin',padBlock);const padGrid=padBlock.querySelector('.slice-pad-grid'),padStatus=document.getElementById('status');
     function editSelectedMemory(){const m=memory[bank*8+slot];if(!m||m.buffer!==sample.buffer)return;const full=m.fullEnd??m.end;m.fullEnd=full;m.end=m.start+(full-m.start)*Number(padEnd.value)/100;m.fade=Number(padFade.value)/100;drawPadView();syncMemoryView();}
     padEnd.addEventListener('input',editSelectedMemory);padFade.addEventListener('input',editSelectedMemory);for(const input of [padPitch,padLevel])input.addEventListener('input',()=>{const m=memory[bank*8+slot];if(m&&m.buffer===sample.buffer){m.pitch=Number(padPitch.value);m.level=Number(padLevel.value)/100;drawPadView();}});
 
-    const bankButtons=[...slicePanel.querySelectorAll('.slice-banks button')],padModeButton=slicePanel.querySelector('#sliceModeCycle');
+    const bankButtons=[...padBlock.querySelectorAll('.slice-banks button')],padModeButton=slicePanel.querySelector('#sliceModeCycle');
       let memoryVoice=null;
       function stopMemoryVoice(){if(memoryVoice){try{memoryVoice.stop()}catch(e){}try{memoryVoice.disconnect()}catch(e){}memoryVoice=null;}}
       function playMemoryPad(m,loop){
