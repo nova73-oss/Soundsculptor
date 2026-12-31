@@ -3781,7 +3781,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 <!-- Visual in this file was generated with Microsoft Copilot. -->
 <style id="soundsculptor-startup-signature-style">
-#samplePlayer .capture-wave-host .soundsculptor-startup-signature{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center;background:#000;opacity:0;visibility:visible;transition:opacity .5s ease,visibility 0s linear .5s}
+#samplePlayer .capture-wave-host .soundsculptor-startup-signature{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center;background:#000;opacity:0;visibility:visible;transition:opacity 1.8s ease-in-out,visibility 0s linear 1.8s}
 #samplePlayer .capture-wave-host .soundsculptor-startup-signature img{width:100%;height:100%;object-fit:contain;display:block}
 #samplePlayer .capture-wave-host .soundsculptor-startup-signature.is-visible{opacity:1;visibility:visible;transition:opacity 1.5s ease-out,visibility 0s}
 @media(prefers-reduced-motion:reduce){#samplePlayer .capture-wave-host .soundsculptor-startup-signature{transition:none!important}}
@@ -3847,4 +3847,14 @@ open.onclick=()=>{render();dialog.classList.add('open')};dialog.querySelector('[
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
+</script><style id="soundsculptor-filename-and-brass-meter">
+#samplePlayer .sample-track .sample-title{margin:3px 0 4px!important;padding:0!important;line-height:1.25!important;min-height:0!important}
+#samplePlayer .mix-lcd-level{background:linear-gradient(#211b12,#100f0b)!important;border-color:#65553b!important;color:#c3a678!important}
+#samplePlayer .mix-lcd-level .segments i{background:#251e14!important;border-color:#4e3d27!important}
+#samplePlayer .mix-lcd-level .segments i.lit{background:#b18b4c!important;border-color:#d0ad71!important;box-shadow:0 0 2px rgba(184,139,70,.3)!important}
+#samplePlayer .mix-lcd-level .clip{color:#754f3d!important}
+#samplePlayer .mix-lcd-level .clip.lit{color:#e2b16d!important;text-shadow:0 0 4px #9a6232!important}
+</style>
+<script id="soundsculptor-move-sample-filename">
+(()=>{function move(){const track=document.querySelector('#samplePlayer .sample-track');if(!track)return;const title=track.querySelector('.sample-title'),buttons=track.querySelector('.sample-buttons');if(title&&buttons&&buttons.nextElementSibling!==title)buttons.after(title)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',move,{once:true});else move()})();
 </script></body></html>
