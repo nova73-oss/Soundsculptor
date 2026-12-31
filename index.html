@@ -2228,6 +2228,17 @@ let wheelMarkerB=false;window.addEventListener('soundsculptor-sample-wheel-ab',e
  dialVisual('samplePosition',0);
 })();
 sampleDial('sampleZoom',0,v=>{fixedWaveCenter=sample.buffer?wavePlayhead():null;sample.zoom=Math.pow(16,v);$('sampleZoomValue').textContent=sample.zoom.toFixed(1)+'×';drawSample()});
+
+window.SoundsculptorSampleTopControls={
+ get(){if(!sample.buffer)return [0,1,0,0];const d=sample.buffer.duration,w=sample.end-sample.start;return [sample.start/d,sample.end/d,d>w?sample.start/(d-w):0,Math.log(Math.max(1,sample.zoom))/Math.log(16)].map(v=>Math.max(0,Math.min(1,v)));},
+ set(name,value){const v=Math.max(0,Math.min(1,Number(value)||0));if(!sample.buffer)return;
+ if(name==='START')updateTrim('start',v);
+ else if(name==='END')updateTrim('end',v);
+ else if(name==='POSITION')positionSet(v);
+ else if(name==='ZOOM'){fixedWaveCenter=wavePlayhead();sample.zoom=Math.pow(16,v);dialVisual('sampleZoom',v);$('sampleZoomValue').textContent=sample.zoom.toFixed(1)+'×';drawSample();}
+ }
+};
+
   function renderTrimBuffer(){
   if(!sample.buffer)throw Error('Import a WAV sample first');
   const source=sample.buffer,sr=source.sampleRate;
@@ -3693,26 +3704,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const knobs=[...top.querySelectorAll('.universal-test-knob')].slice(0,4);
   const labels=[...top.querySelectorAll('.universal-test-label')].slice(0,4);
   const readout=window.SoundsculptorParameterReadout;
-  const isSample=()=>window.SoundsculptorShiftMode===0 && (window.SoundsculptorUniversalPages?.get()?.module==='SAMPLE') && window.SoundsculptorUniversalPages?.get()?.page===1;
-  const values=()=>{const duration=Number(document.getElementById('sampleEndTime')?.textContent.split(' ')[0])||0;
-   return [Number(originals[0].value||0)/1000,Number(originals[1].value||1000)/1000,Number(originals[2].value||0)/1000,Number(originals[3].value||0)/1000].map(x=>Math.max(0,Math.min(1,x)));};
-  function apply(i,v){v=Math.max(0,Math.min(1,v));const el=originals[i];
-   // Existing source dial logic handles trim, position, zoom and waveform updates.
-   const rect=el.getBoundingClientRect();
-   const start=Number(el.value||0)/1000;
-   const delta=(v-start)*160;
-   // Keyboard increments use original handlers; pointer simulation is avoided.
-   // Use the original dial's accessible keyboard events to retain its audio logic.
-   const steps=Math.min(110,Math.ceil(Math.abs(delta)/1.6));
-   const key=v>=start?'ArrowRight':'ArrowLeft';
-   for(let j=0;j<steps;j++)el.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));
-   sync();readout?.show(ids[i].replace('sample','').toUpperCase(),Math.round(v*100)+'%');
-  }
+  const isSample=()=>(window.SoundsculptorShiftMode??0)===0 && (window.SoundsculptorUniversalPages?.get()?.module==='SAMPLE') && window.SoundsculptorUniversalPages?.get()?.page===1;
+  const values=()=>window.SoundsculptorSampleTopControls?.get()||[0,1,0,0];
+  function apply(i,v){const names=['START','END','POSITION','ZOOM'];v=Math.max(0,Math.min(1,v));window.SoundsculptorSampleTopControls?.set(names[i],v);sync();readout?.show(names[i],Math.round(v*100)+'%');}
   function sync(){if(!isSample())return;const v=values();knobs.forEach((k,i)=>{const marker=k.querySelector('.universal-test-marker');if(marker)marker.style.transform='rotate('+(-135+270*v[i])+'deg)';k.setAttribute('aria-valuenow',String(Math.round(v[i]*100)));labels[i].textContent=['START','END','POSITION','ZOOM'][i];});}
   knobs.forEach((k,i)=>{let drag=null;k.addEventListener('pointerdown',e=>{if(!isSample())return;drag={id:e.pointerId,y:e.clientY,start:values()[i]};k.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation();},true);
    k.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId||!isSample())return;apply(i,drag.start+(drag.y-e.clientY)/160);e.preventDefault();e.stopImmediatePropagation();},true);
    for(const name of ['pointerup','pointercancel'])k.addEventListener(name,e=>{if(drag?.id===e.pointerId){drag=null;e.stopImmediatePropagation();}},true);
   });
+  knobs.forEach((k,i)=>k.addEventListener('keydown',e=>{if(!isSample()||!['ArrowLeft','ArrowDown','ArrowRight','ArrowUp','Home','End'].includes(e.key))return;const v=values()[i];apply(i,e.key==='Home'?0:e.key==='End'?1:v+(['ArrowRight','ArrowUp'].includes(e.key)?.01:-.01));e.preventDefault();e.stopImmediatePropagation();},true));
   root.addEventListener('click',()=>queueMicrotask(sync));window.addEventListener('soundsculptor-global-shift',()=>setTimeout(sync,0));
   setInterval(sync,160);sync();
  }
