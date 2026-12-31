@@ -2718,16 +2718,10 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
   updateSliceDials();drawSample();
 window.addEventListener('sound-master-fx-change',()=>{if(playing)startPlayback()});
 })();
-</script><script id="layout-final-move">(function(){
-const $=id=>document.getElementById(id);
-const row=$('seqKnobs'),pads=$('pads'),run=$('seqRunButton'),oct=$('octaveControls');
-const area=pads&&pads.closest('.seq-pads-area');
-if(area&&run){area.append(run);run.classList.remove('seq-inline-run');}
-if(row&&oct){
- const make=(kind,source,text)=>{const wrap=document.createElement('div');wrap.className='oct-pad-wrap '+kind;const b=document.createElement('button');b.type='button';b.className='oct-pad';b.textContent=text;b.setAttribute('aria-label',kind==='oct-minus'?'Octave down':'Octave up');b.addEventListener('click',()=>$(source).click());wrap.append(b);row.append(wrap);};
- make('oct-minus','octDown','−');make('oct-plus','octUp','+');
-}
-const sync=$('sliceSyncDial'),dual=document.querySelector('#samplePlayer .dual-sample');
+</script><script id="layout-final-move">(function(){'use strict';
+// Preserve sampler-specific slice-sync dial placement; retired sequencer layout removed.
+const sync=document.getElementById('sliceSyncDial');
+const dual=document.querySelector('#samplePlayer .dual-sample');
 if(sync&&dual){const dial=sync.closest('.slice-dial');if(dial)dual.append(dial);}
 })();</script><style>
 #soundPitchWheel{width:100%;height:28px;margin:11px 0 2px;position:relative;border-radius:6px;background:linear-gradient(#242725,#111412);box-shadow:inset 0 2px 5px #050606,0 1px 1px #52534c;touch-action:none;cursor:ew-resize;overflow:hidden}
@@ -3112,14 +3106,13 @@ requestAnimationFrame(frame);
 #samplePlayer #waveSeqPanel .seq-edit-clear-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:60%;max-width:240px;margin:8px auto 2px}
 #samplePlayer #waveSeqPanel .seq-edit-clear-row button{min-width:0!important;width:100%!important;max-width:none!important;height:26px!important;min-height:26px!important;margin:0!important;padding:0 4px!important;border:1px solid #66583f!important;border-radius:3px!important;background:linear-gradient(145deg,#292a28,#151716)!important;color:#c4a573!important;font:600 10px system-ui!important}
 #samplePlayer .wave-seq-track-block .wave-seq-b,#samplePlayer .wave-seq-track-block .wave-seq-b:not([hidden]){border-top:0!important;border-bottom:0!important}
-</style><script id="manual-pads-only-cleanup">(()=>{const remove=id=>document.getElementById(id)?.remove();
-remove('sampleRetrigger');
-const route=document.querySelector('#samplePlayer .sample-routing');if(route){for(const label of route.querySelectorAll('label')){if(/TRIGGER/i.test(label.textContent)&&!label.querySelector('input:not([type=hidden])'))label.remove();}}
-remove('seqRunButton');document.getElementById('seqRun')?.closest('label')?.remove();
-document.getElementById('triggerMode')?.closest('label')?.remove();
-const heading=document.querySelector('.seq-pads-area h2,.seq-pads-area h3');if(heading&&/SEQUENCER/i.test(heading.textContent))heading.textContent='TRIGGER PADS';
-const oct=document.getElementById('octaveControls');if(oct)oct.hidden=false;
-for(const id of ['tempo','step','patternLength']){const dial=document.getElementById(id);if(dial&&dial.closest('#seqKnobs'))dial.closest('.cell')?.remove();}
+</style><script id="manual-pads-only-cleanup">(function(){'use strict';
+// Sampler-only cleanup. Old sequencer and synth controls no longer exist.
+document.getElementById('sampleRetrigger')?.remove();
+const route=document.querySelector('#samplePlayer .sample-routing');
+if(route)for(const label of route.querySelectorAll('label')){
+ if(/TRIGGER/i.test(label.textContent)&&!label.querySelector('input:not([type=hidden])'))label.remove();
+}
 })();</script><style id="sample-wheel-header-relocation">
 #performanceRack .sample-wheel-header{width:100%;min-width:0;margin:6px 0 9px;display:flex;flex-direction:column;gap:3px}
 #performanceRack .sample-wheel-header #wheelPresetBar{width:100%!important;margin:0!important}
