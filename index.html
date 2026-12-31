@@ -2587,7 +2587,20 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
     const slicePanel=document.createElement('div');slicePanel.id='sampleSlicePanel';slicePanel.hidden=true;
     slicePanel.innerHTML='<div class="region-memory-heading"><div class="slice-title">REGION MEMORY</div><div class="slice-banks" role="group" aria-label="Memory bank"><button type="button" data-bank="0">A</button><button type="button" data-bank="1">B</button><button type="button" data-bank="2">C</button><button type="button" data-bank="3">D</button></div></div><div class="slice-pad-grid"></div><div class="slice-dials"></div><div class="slice-pad-tools"><button type="button" id="sliceModeCycle">HOLD</button><button type="button" id="slicePadAuto">AUTO</button><button type="button" id="slicePadView" aria-pressed="false">VIEW</button><button type="button" id="slicePadClear">CLEAR</button><button type="button" id="slicePadSet">SET</button><button type="button" id="slicePadLive">LIVE</button><button type="button" id="slicePadPunch">BAKE</button></div>';
     const sliceToggle=document.getElementById('sampleSnap'),sliceToggleLabel=sliceToggle?.closest('label');
-    if(sliceToggleLabel){sliceToggleLabel.lastChild.textContent=' MEM';sliceToggleLabel.addEventListener('click',e=>{e.preventDefault();slicePanel.hidden=!slicePanel.hidden;sliceToggleLabel.classList.toggle('active',!slicePanel.hidden);});}
+    if(sliceToggleLabel){
+      sliceToggleLabel.lastChild.textContent=' MEM';
+      sliceToggleLabel.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();});
+      sliceToggleLabel.style.display='none';
+      sliceToggleLabel.setAttribute('aria-disabled','true');
+    }
+    function syncMemShift2(){
+      const on=window.SoundsculptorShiftMode===2;
+      slicePanel.hidden=!on;
+      sliceToggleLabel?.classList.toggle('active',on);
+      if(sliceToggle)sliceToggle.checked=on;
+    }
+    window.addEventListener('soundsculptor-global-shift',syncMemShift2);
+    syncMemShift2();
     const dialRow=slicePanel.querySelector('.slice-dials');
     const oldSlice=document.getElementById('sliceModeDial');
     if(oldSlice){const oldContainer=oldSlice.closest('.sample-dial');const wrapper=document.createElement('div');wrapper.className='slice-dial';const sliceRead=document.getElementById('sliceValue');if(sliceRead)wrapper.append(sliceRead);wrapper.append(oldSlice);const sliceLabel=document.createElement('label');sliceLabel.textContent='SLICE';wrapper.append(sliceLabel);dialRow.append(wrapper);if(oldContainer){oldContainer.classList.add('slice-future-dial');oldContainer.innerHTML='<span class="sample-dial-value">&nbsp;</span><div class="sample-knob" aria-hidden="true"><i></i></div><div>&nbsp;</div>';oldContainer.setAttribute('aria-label','Reserved dial for future use');}}
@@ -3649,7 +3662,10 @@ function init(){
  wheel.addEventListener('pointermove',e=>{if(!mode||pointer!==e.pointerId)return;move(e);e.stopImmediatePropagation();},true);
  for(const type of ['pointerup','pointercancel','lostpointercapture'])wheel.addEventListener(type,e=>{if(!mode||pointer!==e.pointerId)return;pointer=null;e.stopImmediatePropagation();},true);
  function move(e){const r=wheel.getBoundingClientRect(),v=Math.max(0,Math.min(1,(e.clientX-r.left)/Math.max(1,r.width)));wheel.style.setProperty('--wheel-left',(83*v)+'%');selected.forEach(i=>apply(i,v));}
- window.addEventListener('soundsculptor-global-shift',e=>{mode=e.detail?.mode===2;refresh();});refresh();
+ window.addEventListener('soundsculptor-global-shift',e=>{
+  mode=e.detail?.mode===2;
+  refresh();
+ });refresh();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
