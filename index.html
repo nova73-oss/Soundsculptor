@@ -3703,9 +3703,23 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const mount=document.createElement('div');mount.id='sampleDialCompatibility';mount.hidden=true;mount.setAttribute('aria-hidden','true');
   range.after(mount);
   originals.forEach(k=>mount.append(k.closest('.sample-dial')));
-  // Original controls remain mounted invisibly for legacy sampler listeners.
-  // The decorative footer controls were inert and are no longer created.
-  range.remove();
+  // Keep sampler-state compatibility nodes but detach their old input listeners.
+  // The upper four dials call SoundsculptorSampleTopControls directly.
+  originals.forEach(old=>{
+    const inert=old.cloneNode(true);
+    inert.removeAttribute('tabindex');
+    inert.setAttribute('aria-hidden','true');
+    old.replaceWith(inert);
+  });
+  // Four visually blank, unbound brass dials; no IDs or input handlers.
+  range.replaceChildren();
+  range.classList.add('sample-footer-empty-four');
+  for(let i=0;i<4;i++){
+    const cell=document.createElement('div');cell.className='sample-dial sample-footer-inert';
+    const knob=document.createElement('div');knob.className='sample-knob';
+    knob.setAttribute('aria-hidden','true');
+    const mark=document.createElement('i');knob.append(mark);cell.append(knob);range.append(cell);
+  }
   const knobs=[...top.querySelectorAll('.universal-test-knob')].slice(0,4);
   const labels=[...top.querySelectorAll('.universal-test-label')].slice(0,4);
   const readout=window.SoundsculptorParameterReadout;
@@ -3732,4 +3746,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();</script>
+<style id="sample-footer-four-empty">#samplePlayer .sample-range.sample-footer-empty-four{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}#samplePlayer .sample-footer-inert .sample-knob{cursor:default;pointer-events:none}#samplePlayer .sample-footer-inert{pointer-events:none}</style>
 <style id="soundsculptor-sample-compatibility">#samplePlayer #sampleDialCompatibility{display:none!important}</style></body></html>
