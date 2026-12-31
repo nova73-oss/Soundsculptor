@@ -3182,7 +3182,7 @@ window.SoundsculptorUniversalPages={activate,register:(id,definitions)=>{if(!id|
  toggle.addEventListener('click',()=>shift((shiftMode+1)%3));
  window.SoundsculptorPanelSets={get:()=>({index,total:sets.length,name:sets[index].name}),select:n=>{index=Math.max(0,Math.min(sets.length-1,Math.round(n)));render();return index},advance:()=>{index=(index+1)%sets.length;render();return index}};
  render();
- const track=root.querySelector('.sample-track'),wave=track?.querySelector('.sample-wave-wrap');if(track&&wave){const section=document.createElement('div');section.id='sampleTransportSection';section.setAttribute('aria-label','Transport');wave.insertAdjacentElement('afterend',section);for(const selector of ['#grainCaptureRow','#sampleTransportRow']){const item=track.querySelector(selector);if(item)section.append(item);}}
+ const track=root.querySelector('.sample-track'),wave=track?.querySelector('.sample-wave-wrap');if(track&&wave){const section=document.createElement('div');section.id='sampleTransportSection';section.setAttribute('aria-label','Transport');dials.insertAdjacentElement('afterend',section);for(const selector of ['#grainCaptureRow','#sampleTransportRow']){const item=track.querySelector(selector);if(item)section.append(item);}}
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
