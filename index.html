@@ -689,7 +689,7 @@
 </style><style id="mix-single-spectrum-b-dials-fix">
 #sampleMixControls{padding-top:12px!important}
 #sampleMixControls .mix-auto-label{top:auto!important;bottom:9px!important;right:9px!important;z-index:5!important}
-#samplePlayer #dualOffset,#samplePlayer #dualMix,#samplePlayer #dualSpeed{border-color:#6d91a8!important;border-width:1px!important;box-shadow:0 0 2px rgba(109,145,168,.16)!important}
+#samplePlayer #dualOffset,#samplePlayer #dualMix,#samplePlayer #dualSpeed{border-color:#985b58!important;border-width:1px!important;box-shadow:0 0 2px rgba(152,91,88,.12)!important}
 #samplePlayer #dualMix i{background:#d4b77d!important}
 #samplePlayer .sample-dial:has(#dualMix) .dual-value,#samplePlayer .sample-dial:has(#dualMix)>span{color:#d4b77d!important}
 </style><style id="wave-seq-style">
@@ -1800,7 +1800,7 @@ function dualDial(id,initial,assign,display){const el=$(id);let v=initial;functi
   function bEndAbsolute(){return sample.dualOffset+(1-sample.dualOffset)*sample.dualEnd;}
   function bEndSnap(){if(!sample.buffer||!$('sampleSnap').checked)return;const edges=regionEdges();if(!edges||edges.length<2)return;const duration=sample.buffer.duration,from=sample.dualOffset*duration;const candidates=edges.filter(t=>t>from+.00001);if(!candidates.length)return;const target=bEndAbsolute()*duration;const nearest=candidates.reduce((a,b)=>Math.abs(a-target)<Math.abs(b-target)?a:b);sample.dualEnd=Math.max(.001,Math.min(1,(nearest/duration-sample.dualOffset)/Math.max(.000001,1-sample.dualOffset)));}
   function updateBLoopLive(){const b=sample.secondSource;if(!b||!sample.buffer)return;const d=sample.buffer.duration,lo=sample.dualOffset*d,hi=bEndAbsolute()*d;b.loop=sample.loopB;b.loopStart=sample.reverseB?Math.max(0,d-hi):lo;b.loopEnd=sample.reverseB?Math.max(b.loopStart+.0001,d-lo):Math.max(b.loopStart+.0001,hi);}
-  function refreshOffsetMode(){updateBLoopLive();const shifted=false;if(offsetDialNode){offsetDialNode.classList.toggle('b-end-edit',shifted);offsetDialNode.querySelector('i').style.transform='rotate('+(-135+270*(shifted?sample.dualEnd:sample.dualOffset))+'deg)';}if(offsetValueNode)offsetValueNode.textContent=Math.round((shifted?sample.dualEnd:sample.dualOffset)*100)+'%';if(offsetLabelNode)offsetLabelNode.textContent=shifted?'B END':'OFFSET';drawSample();}
+  function refreshOffsetMode(){updateBLoopLive();const shifted=false;if(offsetDialNode){offsetDialNode.classList.toggle('b-end-edit',shifted);offsetDialNode.querySelector('i').style.transform='rotate('+(-135+270*(shifted?sample.dualEnd:sample.dualOffset))+'deg)';}if(offsetValueNode)offsetValueNode.textContent=Math.round((shifted?sample.dualEnd:sample.dualOffset)*100)+'%';if(offsetLabelNode)offsetLabelNode.textContent=shifted?'B END':'B OFFSET';drawSample();}
   window.addEventListener('soundsculptor-shift-change',refreshOffsetMode);window.addEventListener('soundsculptor-b-loop-change',e=>{sample.loopB=!!e.detail.enabled;updateBLoopLive();drawSample();});
   $('dualSample').addEventListener('change',()=>setTimeout(refreshOffsetMode,0));
   const setDualMix=dualDial('dualMix',1,v=>{sample.dualEnd=Math.max(.001,v);bEndSnap();updateBLoopLive();drawSample();},v=>Math.round(v*100)+'%');$('dualMix').parentElement.querySelector('div:first-child').textContent='B END';$('dualMix').setAttribute('aria-label','B end');
@@ -3716,7 +3716,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const isSample=()=> (window.SoundsculptorShiftMode??0)===0 && state()?.module==='SAMPLE' && state()?.page===1;
     let bank=0;
     const bankButtons=[...top.querySelectorAll('.universal-bank-button')].slice(0,4);
-    const assignments=[['START','END','POSITION','ZOOM'],['A SPEED','SYNC','',''],['DUAL OFFSET','DUAL END','DUAL SPEED','']];
+    const assignments=[['START','END','POSITION','ZOOM'],['A SPEED','SYNC','',''],['B OFFSET','B END','B SPEED','']];
     const values=()=>{const api=window.SoundsculptorSampleBankControls;return bank===0?(window.SoundsculptorSampleTopControls?.get()||[0,1,0,0]):bank===1?[api?.getSpeed()??.5,api?.getSync()??0,.5,.5]:[...(api?.getDual()||[0,1,.5]),.5];};
     function apply(i,v){if(!isSample()||bank===3||!assignments[bank]?.[i])return;v=Math.max(0,Math.min(1,v));const name=assignments[bank][i],api=window.SoundsculptorSampleBankControls;
       if(bank===0)window.SoundsculptorSampleTopControls?.set(name,v);
