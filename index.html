@@ -3533,24 +3533,7 @@ open.addEventListener('click',()=>{const opening=panel.hidden;panel.hidden=!pane
   window.SoundsculptorSampleWheelProfile={get:()=>normalProfile(),shift:()=>({...shiftSaved})};
   window.addEventListener('blur',()=>{if(spring&&page!==0)set(rootNeutral())});render();set(rootNeutral());}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-})();</script><style id="sample-session-dial-bank-style">#samplePlayer .sample-range:has(.session-dial-slot){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#samplePlayer .session-dial-slot{min-width:0;display:flex;flex-direction:column;align-items:center}#samplePlayer .session-dial-slot>.sample-dial{width:100%;min-width:0}#samplePlayer .session-dial-assign{margin-top:7px;width:100%;min-width:0;background:#242625;color:#c9a76d;border:1px solid #5b5549;border-radius:2px;font:10px system-ui;text-align:center;padding:4px 0}#samplePlayer .session-dial-slot .slice-future-dial .sample-knob{pointer-events:none}</style><script id="sample-session-dial-bank">
-(()=>{
- const init=()=>{
-  const start=document.getElementById('sampleStart');if(!start)return;
-  const row=start.closest('.sample-range');if(!row)return;
-  const dials=Array.from(row.children).filter(e=>e.classList.contains('sample-dial')).slice(0,5);
-  if(dials.length!==5)return;
-  const keys=['START','END','POSITION','ZOOM','NONE'];
-  const nodes={START:dials[0],END:dials[1],POSITION:dials[2],ZOOM:dials[3],NONE:dials[4]};
-  const slots=dials.map((node,i)=>{const slot=document.createElement('div');slot.className='session-dial-slot';slot.dataset.slot=i;node.replaceWith(slot);return slot;});
-  const assignments=keys.slice();
-  function draw(){slots.forEach((slot,i)=>{slot.replaceChildren();const node=nodes[assignments[i]];if(node)slot.append(node);const choose=document.createElement('select');choose.className='session-dial-assign';choose.setAttribute('aria-label','Assign session dial '+(i+1));keys.forEach(key=>{const opt=document.createElement('option');opt.value=key;opt.textContent=key==='NONE'?'UNASSIGNED':key;choose.append(opt)});choose.value=assignments[i];choose.onchange=()=>{const next=choose.value;const other=assignments.indexOf(next);if(other>=0&&other!==i)assignments[other]=assignments[i];assignments[i]=next;draw()};slot.append(choose);});}
-  // Assignments are intentionally session-only. Existing knob nodes and audio handlers are reused.
-  draw();
- };
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);
-})();
-</script><script id="universal-parameter-readout-script">
+})();</script><style id="sample-session-dial-bank-style">#samplePlayer .sample-range:has(.session-dial-slot){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#samplePlayer .session-dial-slot{min-width:0;display:flex;flex-direction:column;align-items:center}#samplePlayer .session-dial-slot>.sample-dial{width:100%;min-width:0}#samplePlayer .session-dial-assign{margin-top:7px;width:100%;min-width:0;background:#242625;color:#c9a76d;border:1px solid #5b5549;border-radius:2px;font:10px system-ui;text-align:center;padding:4px 0}#samplePlayer .session-dial-slot .slice-future-dial .sample-knob{pointer-events:none}</style><script id="universal-parameter-readout-script">
 (function(){
   const wave=document.getElementById('sampleWave');
   if(!wave||document.getElementById('sampleParameterReadout'))return;
@@ -3691,4 +3674,48 @@ function init(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
-</script><script id="universal-panel-row-below-wheel">(function(){function move(){const root=document.getElementById('samplePlayer'),row=root?.querySelector('.sample-switch-row'),wheel=root?.querySelector('.sampler-wheel-track');if(row&&wheel&&row.previousElementSibling!==wheel)wheel.insertAdjacentElement('afterend',row);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(move,0));else setTimeout(move,0);})();</script></body></html>
+</script><script id="universal-panel-row-below-wheel">(function(){function move(){const root=document.getElementById('samplePlayer'),row=root?.querySelector('.sample-switch-row'),wheel=root?.querySelector('.sampler-wheel-track');if(row&&wheel&&row.previousElementSibling!==wheel)wheel.insertAdjacentElement('afterend',row);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(move,0));else setTimeout(move,0);})();</script><script id="soundsculptor-sample-top-dial-routing">(function(){
+ function init(){
+  const root=document.getElementById('samplePlayer'),top=document.getElementById('universalTestDials');
+  if(!root||!top)return;
+  const range=root.querySelector('.sample-range');if(!range)return;
+  const ids=['sampleStart','sampleEnd','samplePosition','sampleZoom'];
+  const originals=ids.map(id=>document.getElementById(id));if(originals.some(x=>!x))return;
+  const mount=document.createElement('div');mount.id='sampleDialCompatibility';mount.hidden=true;mount.setAttribute('aria-hidden','true');
+  range.after(mount);
+  originals.forEach(k=>mount.append(k.closest('.sample-dial')));
+  // Five brass spare dials remain in the footer; no handlers, labels or values.
+  range.replaceChildren();for(let i=0;i<5;i++){
+   const cell=document.createElement('div');cell.className='sample-dial spare-brass-dial';
+   cell.innerHTML='<div class="sample-dial-value">&nbsp;</div><div class="sample-knob" aria-hidden="true"><i></i></div><span>&nbsp;</span>';
+   range.append(cell);
+  }
+  const knobs=[...top.querySelectorAll('.universal-test-knob')].slice(0,4);
+  const labels=[...top.querySelectorAll('.universal-test-label')].slice(0,4);
+  const readout=window.SoundsculptorParameterReadout;
+  const isSample=()=>window.SoundsculptorShiftMode===0 && (window.SoundsculptorUniversalPages?.get()?.module==='SAMPLE') && window.SoundsculptorUniversalPages?.get()?.page===1;
+  const values=()=>{const duration=Number(document.getElementById('sampleEndTime')?.textContent.split(' ')[0])||0;
+   return [Number(originals[0].value||0)/1000,Number(originals[1].value||1000)/1000,Number(originals[2].value||0)/1000,Number(originals[3].value||0)/1000].map(x=>Math.max(0,Math.min(1,x)));};
+  function apply(i,v){v=Math.max(0,Math.min(1,v));const el=originals[i];
+   // Existing source dial logic handles trim, position, zoom and waveform updates.
+   const rect=el.getBoundingClientRect();
+   const start=Number(el.value||0)/1000;
+   const delta=(v-start)*160;
+   // Keyboard increments use original handlers; pointer simulation is avoided.
+   // Use the original dial's accessible keyboard events to retain its audio logic.
+   const steps=Math.min(110,Math.ceil(Math.abs(delta)/1.6));
+   const key=v>=start?'ArrowRight':'ArrowLeft';
+   for(let j=0;j<steps;j++)el.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));
+   sync();readout?.show(ids[i].replace('sample','').toUpperCase(),Math.round(v*100)+'%');
+  }
+  function sync(){if(!isSample())return;const v=values();knobs.forEach((k,i)=>{const marker=k.querySelector('.universal-test-marker');if(marker)marker.style.transform='rotate('+(-135+270*v[i])+'deg)';k.setAttribute('aria-valuenow',String(Math.round(v[i]*100)));labels[i].textContent=['START','END','POSITION','ZOOM'][i];});}
+  knobs.forEach((k,i)=>{let drag=null;k.addEventListener('pointerdown',e=>{if(!isSample())return;drag={id:e.pointerId,y:e.clientY,start:values()[i]};k.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation();},true);
+   k.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId||!isSample())return;apply(i,drag.start+(drag.y-e.clientY)/160);e.preventDefault();e.stopImmediatePropagation();},true);
+   for(const name of ['pointerup','pointercancel'])k.addEventListener(name,e=>{if(drag?.id===e.pointerId){drag=null;e.stopImmediatePropagation();}},true);
+  });
+  root.addEventListener('click',()=>queueMicrotask(sync));window.addEventListener('soundsculptor-global-shift',()=>setTimeout(sync,0));
+  setInterval(sync,160);sync();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();</script>
+<style id="soundsculptor-spare-brass-dials">#samplePlayer #sampleDialCompatibility{display:none!important}#samplePlayer .spare-brass-dial .sample-knob{pointer-events:none!important;cursor:default!important}#samplePlayer .spare-brass-dial .sample-dial-value,#samplePlayer .spare-brass-dial>span{visibility:hidden!important}#samplePlayer .spare-brass-dial .sample-knob i{transform:rotate(-135deg)!important}</style></body></html>
