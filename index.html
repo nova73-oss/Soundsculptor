@@ -2633,12 +2633,12 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
           }
           for(let ch=0;ch<output.length;ch++)for(let i=0;i<n;i++)output[ch][i]/=Math.max(1e-5,norm[i]);
         }
-        const offsetFrames=Math.round(Math.max(0,Math.min(.9,m.offset||0))*n),fadeInFrames=Math.round(Math.max(0,Math.min(1,m.fadeIn||0))*n),fadeFrames=Math.round(fade*n);
+        const fadeFrames=Math.round(fade*n);
         for(let ch=0;ch<output.length;ch++)for(let i=0;i<n;i++){
-          const f=(fadeFrames&&i>=n-fadeFrames?Math.max(0,(n-1-i)/Math.max(1,fadeFrames-1)):1)*(fadeInFrames&&i<fadeInFrames?i/Math.max(1,fadeInFrames):1);
-          output[ch][i]=Math.max(-1,Math.min(1,output[ch][(i+offsetFrames)%n]*gain*f));
+          const f=fadeFrames&&i>=n-fadeFrames?Math.max(0,(n-1-i)/Math.max(1,fadeFrames-1)):1;
+          output[ch][i]=Math.max(-1,Math.min(1,output[ch][i]*gain*f));
         }
-        const speed=Math.max(.25,Math.min(4,Number(m.time)||1));if(speed===1)return output;const len=Math.max(8,Math.round(n/speed));return output.map(data=>{const out=new Float32Array(len);for(let j=0;j<len;j++){const pos=Math.min(n-1,j*speed),i=Math.floor(pos),t=pos-i;out[j]=data[i]*(1-t)+data[Math.min(n-1,i+1)]*t;}return out;});
+        return output;
       }
     const memory=Array(32).fill(null);let bank=0,slot=0,padMode=0,loopPad=-1,holdPad=-1,viewOn=false;
     const padGrid=slicePanel.querySelector('.slice-pad-grid'),padStatus=document.getElementById('status');
@@ -2666,31 +2666,32 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
     const viewCanvas=document.createElement('canvas');viewCanvas.id='sliceViewCanvas';viewCanvas.width=originalWave.width;viewCanvas.height=originalWave.height;viewCanvas.hidden=true;
     originalWave.parentElement.style.position='relative';originalWave.insertAdjacentElement('afterend',viewCanvas);
     function selectedMemory(){const m=memory[bank*8+slot];return m&&m.buffer===sample.buffer?m:null;}
-      const regionDefaults={OFFSET:0,'FADE IN':0,'FADE OUT':0,TIME:1,GAIN:1,PITCH:0,END:1};
-      window.SoundsculptorRegionParamRead=name=>{const m=selectedMemory();if(!m)return null;const val=({'OFFSET':m.offset,'FADE IN':m.fadeIn,'FADE OUT':m.fade,'TIME':m.time,'GAIN':m.level,'PITCH':m.pitch,'END':(m.end-m.start)/Math.max(.00001,(m.fullEnd??m.end)-m.start)})[name];return val==null?null:(name==='PITCH'?val+' ST':name==='TIME'?Number(val).toFixed(2)+'x':Math.round(val*100)+'%');};
-      window.SoundsculptorRegionParamSet=(name,v)=>{const m=selectedMemory();if(!m)return false;
-        if(name==='OFFSET'){m.offset=v*.9;}
-        else if(name==='FADE IN')m.fadeIn=v;
-        else if(name==='FADE OUT')m.fade=v;
-        else if(name==='TIME')m.time=.25*Math.pow(16,v);
-        else if(name==='GAIN')m.level=v*2;
-        else if(name==='PITCH')m.pitch=Math.round((v*2-1)*24);
-        else if(name==='END')m.end=m.start+Math.max(.01,v)*((m.fullEnd??m.end)-m.start);
-        else return false;
-        drawPadView();syncMemoryView();return true;};
-      window.SoundsculptorRegionFlip=()=>{const m=selectedMemory();if(!m)return false;m.regionFlipped=!m.regionFlipped;liveCache=null;liveKey='';drawPadView();syncMemoryView();padStatus.textContent=m.regionFlipped?'Region playback flipped':'Region playback normal';return true;};
-      window.SoundsculptorRegionSave=()=>{const m=selectedMemory();if(!m)return false;liveCache=null;liveKey='';renderPads();syncMemoryView();padStatus.textContent='Edits saved to selected memory pad';return true;};
-      window.SoundsculptorRegionClear=()=>{const m=selectedMemory();if(!m)return false;Object.assign(m,{offset:0,fadeIn:0,fade:0,time:1,pitch:0,level:1,end:m.fullEnd??m.end});drawPadView();syncMemoryView();padStatus.textContent='Region parameters reset';return true;};
-      window.SoundsculptorRegionBake=()=>{const m=selectedMemory();if(!m)return false;if(!confirm('BAKE selected region into waveform? UNDO can restore it.'))return false;try{const original=sample.buffer,sr=original.sampleRate,edited=renderMemoryRegion(m),start=Math.round(m.start*sr),end=Math.round(m.end*sr),out=ctx.createBuffer(original.numberOfChannels,original.length,sr);for(let c=0;c<out.numberOfChannels;c++){const dst=out.getChannelData(c),src=original.getChannelData(c);dst.set(src);dst.set(edited[c].subarray(0,Math.min(edited[c].length,dst.length-start)),start);}captureWaveUndo();stopPad();stopSample();sample.buffer=out;sample.reverseBuffer=null;memory.forEach(item=>{if(item&&item.buffer===original)item.buffer=out;});Object.assign(m,{offset:0,fadeIn:0,fade:0,time:1,pitch:0,level:1,end:m.fullEnd??m.end});liveCache=null;liveKey='';renderPads();drawPadView();syncMemoryView();padStatus.textContent='Selected region baked; UNDO available';return true;}catch(e){padStatus.textContent='BAKE: '+e.message;return false;}};
-
-    function syncMemoryView(){window.soundRegionMemoryViewActive=!!(viewOn&&selectedMemory());drawSample();}
-    window.soundRegionMemorySelected=selectedMemory;window.soundRegionMemoryDrawWave=(c,w,h,buffer)=>{const m=selectedMemory();if(!viewOn||!m||m.buffer!==buffer)return;
+    // A region preview is not a pad assignment. Keep it separate from memory.
+    function previewRegion(){
+      const mapped=selectedMemory();if(mapped)return mapped;
+      if(!sample.buffer)return null;
+      const edges=regionEdges();if(!edges||edges.length<2)return null;
+      const i=Math.max(0,Math.min(edges.length-2,selectedSlice));
+      const start=edges[i],fullEnd=edges[i+1];
+      return {buffer:sample.buffer,start,fullEnd,end:fullEnd,pitch:0,level:1,fade:0,fadeIn:0};
+    }
+    function syncMemoryView(){window.soundRegionMemoryViewActive=!!(viewOn&&previewRegion());drawSample();}
+    window.soundRegionMemorySelected=selectedMemory;window.soundRegionMemoryDrawWave=(c,w,h,buffer)=>{const m=previewRegion();if(!viewOn||!m||m.buffer!==buffer)return;
       const data=buffer.getChannelData(0),sr=buffer.sampleRate,duration=Math.max(.000001,m.end-m.start);
       c.save();c.strokeStyle=window.SoundsculptorShiftMode===2?'rgba(105,185,255,.95)':'rgba(255,157,62,.95)';c.lineWidth=1.6;c.beginPath();
       for(let x=0;x<w;x++){const lo=Math.max(0,Math.floor((m.start+x/w*duration)*sr));const hi=Math.min(data.length,Math.ceil((m.start+(x+1)/w*duration)*sr));
         let min=0,max=0;for(let j=lo;j<hi;j++){const v=data[j];if(v<min)min=v;if(v>max)max=v;}
         c.moveTo(x,h/2-max*h*.44);c.lineTo(x,h/2-min*h*.44);
       }c.stroke();c.restore();
+      // Start-anchored fade-in guide, mirrored against the existing fade-out.
+      const fadeInAmount=Math.max(0,Math.min(1,Number(m.fadeIn)||0));
+      if(fadeInAmount>0){
+        const x1=Math.max(1,Math.min(w,w*fadeInAmount)),mid=h/2,top=h*.07,bottom=h*.93;
+        c.save();c.fillStyle=window.SoundsculptorShiftMode===2?'rgba(105,185,255,.10)':'rgba(255,148,49,.10)';
+        c.beginPath();c.moveTo(0,mid);c.lineTo(x1,top);c.lineTo(x1,bottom);c.closePath();c.fill();
+        c.strokeStyle=window.SoundsculptorShiftMode===2?'rgba(105,185,255,.94)':'rgba(255,179,90,.94)';
+        c.lineWidth=1.8;c.setLineDash([5,3]);c.beginPath();c.moveTo(0,mid);c.lineTo(x1,top);c.moveTo(0,mid);c.lineTo(x1,bottom);c.stroke();c.setLineDash([]);c.restore();
+      }
       // End-anchored fade guide: full level until the fade starts, zero at the right edge.
       const fade=Math.max(0,Math.min(1,Number(m.fade)||0));
       if(fade>0){const x0=w*(1-fade),top=h*.08,bottom=h*.92,mid=h/2;
@@ -2698,7 +2699,7 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
         c.strokeStyle=window.SoundsculptorShiftMode===2?'rgba(105,185,255,.94)':'rgba(255,179,90,.94)';c.lineWidth=1.8;c.setLineDash([5,3]);
         c.beginPath();c.moveTo(x0,top);c.lineTo(w,mid);c.moveTo(x0,bottom);c.lineTo(w,mid);c.stroke();c.setLineDash([]);c.restore();}
     };
-    function drawPadView(){const m=memory[bank*8+slot];viewCanvas.hidden=viewOn||!m||m.buffer!==sample.buffer;if(viewCanvas.hidden)return;
+    function drawPadView(){const m=previewRegion();viewCanvas.hidden=viewOn||!m||m.buffer!==sample.buffer;if(viewCanvas.hidden)return;
       const canvasRect=originalWave.getBoundingClientRect(),parentRect=originalWave.parentElement.getBoundingClientRect();
       viewCanvas.style.left=(canvasRect.left-parentRect.left)+'px';viewCanvas.style.top=(canvasRect.top-parentRect.top)+'px';
       viewCanvas.style.width=canvasRect.width+'px';viewCanvas.style.height=canvasRect.height+'px';
@@ -2708,6 +2709,10 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
       const left=Math.max(0,Math.min(w,(m.start-visibleStart)/visibleDuration*w));
       const right=Math.max(0,Math.min(w,(m.end-visibleStart)/visibleDuration*w));
       if(right>left){c.fillStyle=window.SoundsculptorShiftMode===2?'rgba(105,185,255,.25)':'rgba(255,145,47,.22)';c.fillRect(left,0,right-left,h);}
+      const fadeIn=Math.max(0,Math.min(1,Number(m.fadeIn)||0));
+      if(fadeIn>0&&right>left){const x1=left+(right-left)*fadeIn,mid=h/2;
+        c.save();c.strokeStyle=window.SoundsculptorShiftMode===2?'#69b9ff':'#ffad62';c.lineWidth=1.5;
+        c.setLineDash([5,3]);c.beginPath();c.moveTo(left,mid);c.lineTo(x1,h*.07);c.moveTo(left,mid);c.lineTo(x1,h*.93);c.stroke();c.restore();}
       if(!viewOn)return;
       c.save();c.beginPath();c.rect(0,0,w,h);c.clip();c.strokeStyle=window.SoundsculptorShiftMode===2?'rgba(105,185,255,.80)':'rgba(255,157,62,.65)';c.lineWidth=1.5;c.beginPath();
       const duration=Math.max(.000001,m.end-m.start);
@@ -2720,7 +2725,7 @@ $('sampleShuffle').addEventListener('change',()=>{if(!playing||!sample.buffer)re
     const viewButton=slicePanel.querySelector('#slicePadView');viewButton.addEventListener('click',()=>{viewOn=!viewOn;viewButton.classList.toggle('active',viewOn);viewButton.setAttribute('aria-pressed',String(viewOn));drawPadView();syncMemoryView();});
     slicePanel.querySelector('#slicePadAuto').addEventListener('click',()=>{if(!sample.buffer){padStatus.textContent='Import a sample first';return;}
       const start=Math.max(0,sample.start),end=Math.min(sample.buffer.duration,sample.end);if(end<=start)return;
-      stopPad();const edges=regionEdges();const regions=edges&&edges.length>2?edges.slice(0,33):Array.from({length:33},(_,i)=>start+(end-start)*i/32);for(let i=0;i<32;i++){memory[i]=i<regions.length-1?{buffer:sample.buffer,start:regions[i],fullEnd:regions[i+1],end:regions[i]+(regions[i+1]-regions[i])*Number(padEnd.value)/100,pitch:Number(padPitch.value),level:Number(padLevel.value)/100,fade:Number(padFade.value)/100,fadeIn:0,time:1,offset:0}:null;}
+      stopPad();const edges=regionEdges();const regions=edges&&edges.length>2?edges.slice(0,33):Array.from({length:33},(_,i)=>start+(end-start)*i/32);for(let i=0;i<32;i++){memory[i]=i<regions.length-1?{buffer:sample.buffer,start:regions[i],fullEnd:regions[i+1],end:regions[i]+(regions[i+1]-regions[i])*Number(padEnd.value)/100,pitch:Number(padPitch.value),level:Number(padLevel.value)/100,fade:Number(padFade.value)/100}:null;}
       padStatus.textContent='Assigned 32 equal regions';renderPads();drawPadView();syncMemoryView();});
     bankButtons.forEach((button,i)=>button.addEventListener('click',()=>{stopPad();bank=i;slot=0;renderPads();drawPadView();syncMemoryView();syncMemoryView();}));
     padModeButton.addEventListener('click',()=>{stopPad();padMode=(padMode+1)%3;padModeButton.textContent=['HOLD','ONE-SHOT','LOOP'][padMode];});
@@ -3587,10 +3592,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    knob.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){set(v+(['ArrowUp','ArrowRight'].includes(e.key)?.01:-.01));e.preventDefault()}});
   }else{
    knob.setAttribute('aria-label','PAGE');let y=0,start=0,moved=false;
-   function setPage(v){if(window.SoundsculptorShiftMode===2){window.SoundsculptorShift2DialControl?.setPage(v);pageText.textContent='PAGE: '+(window.SoundsculptorShift2DialControl?.getPage()+1)+'/2';return;}if(window.SoundsculptorShiftMode===1){const selector=window.SoundsculptorPanelSets;if(selector){selector.select(v);const state=selector.get();show('PANEL',state.name+' '+(state.index+1)+'/'+state.total);}return;}const total=pages[context].length;page=Math.max(0,Math.min(total-1,Math.round(v)));update();knob.setAttribute('aria-valuemin','1');knob.setAttribute('aria-valuemax',String(total));knob.setAttribute('aria-valuenow',String(page+1));show('PAGE',(page+1)+'/'+total)}
-   knob.addEventListener('pointerdown',e=>{y=e.clientY;start=window.SoundsculptorShiftMode===2?(window.SoundsculptorShift2DialControl?.getPage()??0):window.SoundsculptorGlobalShift?(window.SoundsculptorPanelSets?.get().index??0):page;moved=false;knob.setPointerCapture(e.pointerId);e.preventDefault()});
-   knob.addEventListener('pointermove',e=>{if(knob.hasPointerCapture(e.pointerId)){if(Math.abs(y-e.clientY)>6)moved=true;if(moved){const total=window.SoundsculptorShiftMode===2?2:window.SoundsculptorGlobalShift?(window.SoundsculptorPanelSets?.get().total??1):pages[context].length;setPage(start+(y-e.clientY)/160*Math.max(1,total-1))}}});
-   knob.addEventListener('pointerup',e=>{if(!moved){if(window.SoundsculptorShiftMode===2)setPage(((window.SoundsculptorShift2DialControl?.getPage()??0)+1)%2);else if(window.SoundsculptorGlobalShift)window.SoundsculptorPanelSets?.advance();else setPage((page+1)%pages[context].length)}});
+   function setPage(v){if(window.SoundsculptorShiftMode===1){const selector=window.SoundsculptorPanelSets;if(selector){selector.select(v);const state=selector.get();show('PANEL',state.name+' '+(state.index+1)+'/'+state.total);}return;}const total=pages[context].length;page=Math.max(0,Math.min(total-1,Math.round(v)));update();knob.setAttribute('aria-valuemin','1');knob.setAttribute('aria-valuemax',String(total));knob.setAttribute('aria-valuenow',String(page+1));show('PAGE',(page+1)+'/'+total)}
+   knob.addEventListener('pointerdown',e=>{y=e.clientY;start=window.SoundsculptorGlobalShift?(window.SoundsculptorPanelSets?.get().index??0):page;moved=false;knob.setPointerCapture(e.pointerId);e.preventDefault()});
+   knob.addEventListener('pointermove',e=>{if(knob.hasPointerCapture(e.pointerId)){if(Math.abs(y-e.clientY)>6)moved=true;if(moved){const total=window.SoundsculptorGlobalShift?(window.SoundsculptorPanelSets?.get().total??1):pages[context].length;setPage(start+(y-e.clientY)/160*Math.max(1,total-1))}}});
+   knob.addEventListener('pointerup',e=>{if(!moved){if(window.SoundsculptorGlobalShift)window.SoundsculptorPanelSets?.advance();else setPage((page+1)%pages[context].length)}});
    knob.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){setPage((window.SoundsculptorGlobalShift?(window.SoundsculptorPanelSets?.get().index??0):page)+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1));e.preventDefault()}});
    knob.addEventListener('wheel',e=>{e.preventDefault();setPage((window.SoundsculptorGlobalShift?(window.SoundsculptorPanelSets?.get().index??0):page)+(e.deltaY>0?1:-1))},{passive:false});
    knob.setAttribute('aria-valuemin','1');knob.setAttribute('aria-valuemax','2');knob.setAttribute('aria-valuenow','1');
@@ -3601,7 +3606,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const panel=document.getElementById('samplePlayer');
  panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.id||'';if(id==='sampleSliceToggle'||id==='sampleMemToggle'||b.textContent.trim()==='MEM')activate('MEM');else if(id==='grainToggle'||b.textContent.trim()==='GRAIN')activate('GRAIN');else if(id==='sampleMixToggle'||b.textContent.trim()==='EQ')activate('EQ');else if(id==='sampleToggle'||b.textContent.trim()==='SAMPLE')activate('SAMPLE')},true);
     window.SoundsculptorWheelDialOverride={apply:(x)=>{if(!window.SoundsculptorGlobalShift&&window.SoundsculptorShiftMode!==2)return false;let count=0;for(let i=0;i<4;i++)if(armed.has(armKey(i))){slots[i].setValue(x);count++;}return count>0;},get:()=>{const targets=slots.slice(0,4).filter((slot,i)=>armed.has(armKey(i)));return targets.length?{count:targets.length,labels:targets.map(s=>s.label.textContent),polarity:'unipolar'}:null;}};
-   window.addEventListener('soundsculptor-global-shift',e=>{refreshArms();if(e.detail?.mode===2)pageText.textContent='PAGE: '+((window.SoundsculptorShift2DialControl?.getPage()??0)+1)+'/2';else update();});
+   window.addEventListener('soundsculptor-global-shift',refreshArms);
 window.SoundsculptorUniversalPages={activate,register:(id,definitions)=>{if(!id||!Array.isArray(definitions)||!definitions.length)return;pages[id]=definitions.map(p=>Array.isArray(p)?p.slice(0,4):[]);saved[id]=0;if(context===id){page=0;update()}},get:()=>({module:context,page:page+1,total:pages[context].length})};
  update();
 })();
@@ -3655,17 +3660,17 @@ function init(){
  const labels=Array.from(row.querySelectorAll('.universal-test-label')).slice(0,4);
  const buttons=Array.from(row.querySelectorAll('.universal-bank-button')).slice(0,4);
  const wheel=root.querySelector('.sampler-wheel-track');
- const pageNames=[['SLICE','END','FADE IN','FADE OUT'],['OFFSET','PITCH','TIME','GAIN']];let regionPage=0;const names=pageNames[0].slice(),original=labels.map(x=>x.textContent);
- const armed=new Set(),values=[0,1,0,0];let mode=window.SoundsculptorShiftMode===2;
+ const names=['SLICE','PITCH','END','FADE'],original=labels.map(x=>x.textContent);
+ const armed=new Set(),values=[0,0.5,1,0];let mode=window.SoundsculptorShiftMode===2;
  const clamp=v=>Math.max(0,Math.min(1,v));
  function target(name){return Array.from(document.querySelectorAll('#sampleSlicePanel .slice-dial')).find(el=>el.querySelector('label')?.textContent.trim()===name)?.querySelector('input[type="range"]');}
  function apply(i,v){v=clamp(v);values[i]=v;const name=names[i];
-  if(name==='SLICE'){if(typeof window.SoundsculptorSetSliceMode==='function')window.SoundsculptorSetSliceMode(Math.round(v*12));} else if(window.SoundsculptorRegionParamSet?.(name,v)){ /* handled by memory engine */ }
-  else if(['PITCH','END','FADE','GAIN'].includes(name)){const input=target(name);if(!input)return false;const min=Number(input.min),max=Number(input.max),step=Number(input.step)||1;input.value=String(Math.max(min,Math.min(max,Math.round((min+v*(max-min))/step)*step)));input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}
+  if(i===0){if(typeof window.SoundsculptorSetSliceMode==='function')window.SoundsculptorSetSliceMode(Math.round(v*12));}
+  else{const input=target(name);if(!input)return false;const min=Number(input.min),max=Number(input.max),step=Number(input.step)||1;input.value=String(Math.max(min,Math.min(max,Math.round((min+v*(max-min))/step)*step)));input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}
   const slot=knobs[i];if(slot){slot.style.setProperty('--angle',(-135+270*v)+'deg');slot.style.setProperty('--dial-angle',(-135+270*v)+'deg');slot.setAttribute('aria-valuenow',String(Math.round(v*100)));}
-  window.SoundsculptorParameterReadout?.show(name,name==='SLICE'?String(Math.round(v*12)):String(window.SoundsculptorRegionParamRead?.(name)??target(name)?.value??Math.round(v*100)));return true;
+  window.SoundsculptorParameterReadout?.show(name,i===0?String(Math.round(v*12)):String(target(name)?.value??Math.round(v*100)));return true;
  }
- function sync(){if(!mode)return;labels.forEach((x,i)=>x.textContent=names[i]);buttons.forEach((b,i)=>{b.textContent=regionPage===0?['◀','MAP','VIEW','▶'][i]:['FLIP','SAVE','CLEAR','BAKE'][i];b.setAttribute('aria-label',(regionPage===0?['Previous region','Map regions','Memory view','Next region']:['Flip selected region','Save edits to selected pad','Clear region parameters','Bake selected region'])[i]);b.disabled=false;});knobs.forEach((k,i)=>k.classList.toggle('wheel-armed',armed.has(i)));}
+ function sync(){if(!mode)return;labels.forEach((x,i)=>x.textContent=names[i]);buttons.forEach((b,i)=>{b.textContent=['◀','MAP','VIEW','▶'][i];b.setAttribute('aria-label',['Previous region','Map regions','Memory view','Next region'][i]);});knobs.forEach((k,i)=>k.classList.toggle('wheel-armed',armed.has(i)));}
  function refresh(){row.classList.toggle('shift-two',mode);wheel?.classList.toggle('shift-two',mode);if(mode)sync();else{labels.forEach((x,i)=>x.textContent=original[i]);buttons.forEach((b,i)=>b.textContent='ABCD'[i]);knobs.forEach(k=>k.classList.remove('wheel-armed'));}}
  knobs.forEach((k,i)=>{let drag=null;
   k.addEventListener('pointerdown',e=>{if(!mode)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,v:values[i],moved:false};k.setPointerCapture?.(e.pointerId);e.preventDefault();e.stopImmediatePropagation();},true);
@@ -3673,8 +3678,8 @@ function init(){
   k.addEventListener('pointerup',e=>{if(!mode||!drag||drag.id!==e.pointerId)return;if(!drag.moved){armed.has(i)?armed.delete(i):armed.add(i);sync();}drag=null;e.preventDefault();e.stopImmediatePropagation();},true);
   k.addEventListener('pointercancel',()=>{drag=null;},true);
  });
- buttons.forEach((b,i)=>b.addEventListener('click',e=>{if(!mode)return;e.preventDefault();e.stopImmediatePropagation();if(regionPage===1){if(i===0)window.SoundsculptorRegionFlip?.();else if(i===1)window.SoundsculptorRegionSave?.();else if(i===2)window.SoundsculptorRegionClear?.();else if(i===3)window.SoundsculptorRegionBake?.();return;}if(i===0||i===3){window.SoundsculptorSelectRegion?.(i===0?-1:1);return;}const el=document.getElementById(i===1?'slicePadAuto':'slicePadView');el?.click();},true));
- window.SoundsculptorShift2DialControl={setPage(n){regionPage=Math.max(0,Math.min(1,Math.round(n)));names.splice(0,4,...pageNames[regionPage]);armed.clear();values.splice(0,4,...(regionPage?[0,0.5,0.5,0.5]:[0,1,0,0]));refresh();},getPage:()=>regionPage,applyWheel(v){if(!mode||!armed.size)return false;armed.forEach(i=>apply(i,v));return true;},apply,armed};
+ buttons.forEach((b,i)=>b.addEventListener('click',e=>{if(!mode)return;e.preventDefault();e.stopImmediatePropagation();if(i===0||i===3){window.SoundsculptorSelectRegion?.(i===0?-1:1);return;}const el=document.getElementById(i===1?'slicePadAuto':'slicePadView');el?.click();},true));
+ window.SoundsculptorShift2DialControl={applyWheel(v){if(!mode||!armed.size)return false;armed.forEach(i=>apply(i,v));return true;},apply,armed};
  window.addEventListener('soundsculptor-global-shift',e=>{mode=e.detail?.mode===2;refresh();});refresh();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
