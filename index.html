@@ -3336,10 +3336,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </style>
 <!-- Visual in this file was generated with Microsoft Copilot. -->
 <style id="soundsculptor-startup-signature-style">
-#samplePlayer .capture-wave-host .soundsculptor-startup-signature{position:absolute;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center;background:#000;opacity:0;visibility:visible;transition:opacity 1.8s ease-in-out,visibility 0s linear 1.8s}
-#samplePlayer .capture-wave-host .soundsculptor-startup-signature img{width:100%;height:100%;object-fit:contain;display:block}
-#samplePlayer .capture-wave-host .soundsculptor-startup-signature.is-visible{opacity:1;visibility:visible;transition:opacity 1.5s ease-out,visibility 0s}
-@media(prefers-reduced-motion:reduce){#samplePlayer .capture-wave-host .soundsculptor-startup-signature{transition:none!important}}
+#samplePlayer .capture-wave-host .soundsculptor-startup-signature{position:absolute;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center;background:#000;opacity:0;visibility:hidden}
+#samplePlayer .capture-wave-host .soundsculptor-startup-signature img{width:80%;height:80%;object-fit:contain;display:block}
+#samplePlayer .capture-wave-host .soundsculptor-startup-signature.is-visible{opacity:1;visibility:visible}
 </style>
 <script id="soundsculptor-startup-signature-script">
 (function(){
@@ -3366,7 +3365,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(loaded===previous)return;
    previous=loaded;
    if(loaded){overlay.classList.remove('is-visible');}
-   else {requestAnimationFrame(()=>requestAnimationFrame(()=>overlay.classList.add('is-visible')));}
+   else {overlay.classList.add('is-visible');}
   }
   update();const timer=setInterval(update,150);
   window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
