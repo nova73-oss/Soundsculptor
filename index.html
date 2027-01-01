@@ -3143,23 +3143,27 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const armed=new Set();const positions=Object.create(null);const banks=['A','B','C','D'];const activeBanks=Object.create(null);function bankKey(){return context+':'+page;}function currentBank(){return activeBanks[bankKey()]??0;}function positionKey(i){return context+':'+page+':'+currentBank()+':'+i;}function armKey(i){return positionKey(i);}function refreshArms(){slots.forEach((slot,i)=>{if(i<4){const on=!!window.SoundsculptorGlobalShift&&armed.has(armKey(i));slot.knob.classList.toggle('wheel-armed',on);slot.knob.setAttribute('aria-pressed',String(on));}});}
  const nameEl=readout.querySelector('.parameter-name'),valueEl=readout.querySelector('.parameter-value');
  const pageText=document.createElement('span');pageText.className='universal-page-status';pageText.setAttribute('aria-live','polite');readout.append(pageText);
- const slots=[];
+ const slots=[];const valueTimers=Array(4).fill(null),valueUntil=Array(4).fill(0);
  const channelValues=document.createElement('div');channelValues.className='parameter-channels';
  const channels=Array.from({length:5},()=>{const el=document.createElement('span');channelValues.append(el);return el;});
  readout.append(channelValues);
  document.addEventListener('soundsculptor-dials-synced',()=>refreshChannels());
- function refreshChannels(){const all=pages[context]||pages.SAMPLE;channels.forEach((el,i)=>{if(i===4){el.textContent=(page+1)+'/'+all.length;return;}const label=all[page]?.[i]||'FREE';const k=slots[i]?.knob;const n=Number(k?.getAttribute('aria-valuenow'));el.textContent=label==='FREE'?'--':(Number.isFinite(n)?String(Math.round(n)):'--');});}
+ function shortName(name){return ({POSITION:'POS','GRAIN SIZE':'SIZE',DENSITY:'DENS',OFFSET:'OFFS'}[name]||name);}
+ function refreshChannels(){const all=pages[context]||pages.SAMPLE;channels.forEach((el,i)=>{if(i===4){el.textContent=(page+1)+'/'+all.length;return;}const label=all[page]?.[i]||'FREE';const active=Date.now()<valueUntil[i];const n=Number(slots[i]?.knob.getAttribute('aria-valuenow'));el.textContent=active&&label!=='FREE'&&Number.isFinite(n)?String(Math.round(n)):shortName(label);});}
+ function showDialValue(i){if(i>3)return;valueUntil[i]=Date.now()+1500;clearTimeout(valueTimers[i]);refreshChannels();valueTimers[i]=setTimeout(()=>{valueUntil[i]=0;refreshChannels();},1500);}
+ function resetDialReadout(){for(let i=0;i<4;i++){clearTimeout(valueTimers[i]);valueUntil[i]=0;}refreshChannels();}
+
  function show(label,value){if(window.SoundsculptorParameterReadout)window.SoundsculptorParameterReadout.show(label,value);}
- function update(){const all=pages[context]||pages.SAMPLE;page=Math.max(0,Math.min(all.length-1,page));saved[context]=page;pageText.textContent=(page+1)+'/'+all.length;slots.forEach((slot,i)=>{slot.label.textContent=all[page][i]||'FREE';slot.knob.setAttribute('aria-label',slot.label.textContent);slot.restore();slot.bankButton.setAttribute('aria-pressed',String(currentBank()===i));});refreshArms();refreshChannels();}
+ function update(){const all=pages[context]||pages.SAMPLE;page=Math.max(0,Math.min(all.length-1,page));saved[context]=page;pageText.textContent=(page+1)+'/'+all.length;slots.forEach((slot,i)=>{slot.label.textContent=all[page][i]||'FREE';slot.knob.setAttribute('aria-label',slot.label.textContent);slot.restore();slot.bankButton.setAttribute('aria-pressed',String(currentBank()===i));});refreshArms();resetDialReadout();}
  for(let i=0;i<5;i++){
   const wrap=document.createElement('div');wrap.className='universal-test-dial';
   const knob=document.createElement('div');knob.className='universal-test-knob';knob.setAttribute('role','slider');knob.tabIndex=0;
   if(i===4)knob.classList.add('universal-page-knob');
-  const label=document.createElement('span');label.className='universal-test-label';label.textContent=i===4?'PAGE':'FREE';wrap.append(knob,label);row.append(wrap);
+  const label=document.createElement('span');label.className='universal-test-label';label.textContent=i===4?'PAGE':'FREE';wrap.append(knob);if(i===4)wrap.append(label);row.append(wrap);
   if(i<4){const bankButton=document.createElement('button');bankButton.type='button';bankButton.className='universal-bank-button';bankButton.textContent=banks[i];bankButton.setAttribute('aria-label','Select dial bank '+banks[i]);bankButton.addEventListener('click',()=>{activeBanks[bankKey()]=i;update();show('BANK',banks[i]);});wrap.append(bankButton);let v=.5;function restore(){v=positions[positionKey(i)]??.5;knob.setAttribute('aria-valuenow',String(Math.round(v*100)));}slots.push({knob,label,restore,bankButton,setValue:x=>set(x),getValue:()=>v});let tapStart=null;knob.addEventListener('pointerdown',e=>{tapStart={x:e.clientX,y:e.clientY};});knob.addEventListener('pointerup',e=>{if(!window.SoundsculptorGlobalShift||!tapStart)return;const distance=Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y);tapStart=null;if(distance>7)return;const key=armKey(i);if(armed.has(key))armed.delete(key);else armed.add(key);refreshArms();show('WHEEL',armed.size+' ARMED');});knob.addEventListener('pointercancel',()=>tapStart=null);let y=0,initial=0;
-   function set(x){v=Math.max(0,Math.min(1,x));positions[positionKey(i)]=v;knob.setAttribute('aria-valuenow',String(Math.round(v*100)));show(label.textContent,Math.round(v*100)+'%');refreshChannels();}
+   function set(x){v=Math.max(0,Math.min(1,x));positions[positionKey(i)]=v;knob.setAttribute('aria-valuenow',String(Math.round(v*100)));show(label.textContent,Math.round(v*100));showDialValue(i);}
    knob.setAttribute('aria-valuemin','0');knob.setAttribute('aria-valuemax','100');knob.setAttribute('aria-valuenow','50');
-   knob.addEventListener('pointerdown',e=>{y=e.clientY;initial=v;knob.setPointerCapture(e.pointerId);e.preventDefault()});
+   knob.addEventListener('pointerdown',e=>{y=e.clientY;initial=v;showDialValue(i);knob.setPointerCapture(e.pointerId);e.preventDefault()});
    knob.addEventListener('pointermove',e=>{if(knob.hasPointerCapture(e.pointerId))set(initial+(y-e.clientY)/140)});
    knob.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){set(v+(['ArrowUp','ArrowRight'].includes(e.key)?.01:-.01));e.preventDefault()}});
   }else{
