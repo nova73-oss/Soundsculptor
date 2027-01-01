@@ -1000,13 +1000,17 @@ window.SoundsculptorLFOCore=Object.freeze({wave:speedLfoWave,value:speedLfoValue
 #samplePlayer .capture-wave-host{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
 #samplePlayer #sampleWave{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
 #samplePlayer #sampleParameterReadout{box-sizing:border-box;width:100%;min-height:29px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 11px;margin:0 0 9px;background:#080d0a;border:1px solid #5a644e;border-top:1px solid #303431;border-radius:0 0 6px 6px;color:#d1b37a;font:500 11px system-ui,sans-serif;letter-spacing:.045em}
+#samplePlayer #sampleParameterReadout .parameter-channels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;align-items:center;text-align:center;gap:0}
+#samplePlayer #sampleParameterReadout .parameter-channels>span{position:relative;color:#d1b37a;font:500 11px system-ui;min-width:0}
+#samplePlayer #sampleParameterReadout .parameter-channels>span:after{content:"";position:absolute;left:50%;bottom:-9px;height:7px;border-left:1px solid #c9ad7b}
+#samplePlayer #sampleParameterReadout .parameter-name,#samplePlayer #sampleParameterReadout .parameter-value,#samplePlayer #sampleParameterReadout .universal-page-status{display:none!important}
 #samplePlayer #sampleParameterReadout .parameter-value{color:#b6c5ca;font-variant-numeric:tabular-nums;font-size:11px;font-weight:500;letter-spacing:.015em;text-align:right;white-space:nowrap}
 </style><style id="universal-test-dials-style">
 #samplePlayer #sampleParameterReadout{border:0!important;border-top:1px solid #303431!important;border-radius:0!important;margin-bottom:0!important}
 #samplePlayer #universalTestDials{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:9px 3px 12px;background:transparent}
 #samplePlayer #universalTestDials .universal-test-dial{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;touch-action:none;user-select:none}
 #samplePlayer #universalTestDials .universal-test-knob{position:relative;width:38px;height:38px;border-radius:50%;border:1px solid #514b3f;background:radial-gradient(circle at 36% 28%,#323331,#080a09 72%);box-shadow:inset 0 1px 3px #050606;touch-action:none}
-#samplePlayer #universalTestDials .universal-test-marker{position:absolute;width:2px;height:10px;background:#d2ad6e;left:calc(50% - 1px);top:4px;border-radius:2px;transform-origin:50% 15px;transform:rotate(-135deg)}
+#samplePlayer #universalTestDials .universal-test-marker{position:absolute;width:5px;height:5px;background:#d2ad6e;left:calc(50% - 2.5px);top:3px;border-radius:50%;transform-origin:50% 16px;transform:rotate(-135deg)}
 #samplePlayer #universalTestDials .universal-test-label{font:500 10px system-ui,sans-serif;letter-spacing:.05em;color:#c7a771;text-align:center;white-space:nowrap}
 </style><style id="five-mini-dial-readout-refinement">
 #samplePlayer #sampleParameterReadout{justify-content:flex-start!important;gap:4px!important;border:0!important;border-bottom:1px solid #303431!important;border-radius:0!important}
@@ -3141,15 +3145,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const nameEl=readout.querySelector('.parameter-name'),valueEl=readout.querySelector('.parameter-value');
  const pageText=document.createElement('span');pageText.className='universal-page-status';pageText.setAttribute('aria-live','polite');readout.append(pageText);
  const slots=[];
+ const channelValues=document.createElement('div');channelValues.className='parameter-channels';
+ const channels=Array.from({length:5},()=>{const el=document.createElement('span');channelValues.append(el);return el;});
+ readout.append(channelValues);
+ function refreshChannels(){const all=pages[context]||pages.SAMPLE;channels.forEach((el,i)=>{if(i===4){el.textContent=(page+1)+'/'+all.length;return;}const label=all[page]?.[i]||'FREE';const k=slots[i]?.knob;const n=Number(k?.getAttribute('aria-valuenow'));el.textContent=label==='FREE'?'--':(Number.isFinite(n)?Math.round(n)+'%':'--');});}
  function show(label,value){if(window.SoundsculptorParameterReadout)window.SoundsculptorParameterReadout.show(label,value);}
- function update(){const all=pages[context]||pages.SAMPLE;page=Math.max(0,Math.min(all.length-1,page));saved[context]=page;pageText.textContent='PAGE: '+(page+1)+'/'+all.length;slots.forEach((slot,i)=>{slot.label.textContent=all[page][i]||'FREE';slot.knob.setAttribute('aria-label',slot.label.textContent);slot.restore();slot.bankButton.setAttribute('aria-pressed',String(currentBank()===i));});refreshArms();}
+ function update(){const all=pages[context]||pages.SAMPLE;page=Math.max(0,Math.min(all.length-1,page));saved[context]=page;pageText.textContent=(page+1)+'/'+all.length;slots.forEach((slot,i)=>{slot.label.textContent=all[page][i]||'FREE';slot.knob.setAttribute('aria-label',slot.label.textContent);slot.restore();slot.bankButton.setAttribute('aria-pressed',String(currentBank()===i));});refreshArms();refreshChannels();}
  for(let i=0;i<5;i++){
   const wrap=document.createElement('div');wrap.className='universal-test-dial';
   const knob=document.createElement('div');knob.className='universal-test-knob';knob.setAttribute('role','slider');knob.tabIndex=0;
   const marker=document.createElement('i');marker.className='universal-test-marker';if(i<4)knob.append(marker);else knob.classList.add('universal-page-knob');
   const label=document.createElement('span');label.className='universal-test-label';label.textContent=i===4?'PAGE':'FREE';wrap.append(knob,label);row.append(wrap);
   if(i<4){const bankButton=document.createElement('button');bankButton.type='button';bankButton.className='universal-bank-button';bankButton.textContent=banks[i];bankButton.setAttribute('aria-label','Select dial bank '+banks[i]);bankButton.addEventListener('click',()=>{activeBanks[bankKey()]=i;update();show('BANK',banks[i]);});wrap.append(bankButton);let v=.5;marker.style.transform='rotate(0deg)';function restore(){v=positions[positionKey(i)]??.5;marker.style.transform='rotate('+((v-.5)*270)+'deg)';knob.setAttribute('aria-valuenow',String(Math.round(v*100)));}slots.push({knob,label,restore,bankButton,setValue:x=>set(x),getValue:()=>v});let tapStart=null;knob.addEventListener('pointerdown',e=>{tapStart={x:e.clientX,y:e.clientY};});knob.addEventListener('pointerup',e=>{if(!window.SoundsculptorGlobalShift||!tapStart)return;const distance=Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y);tapStart=null;if(distance>7)return;const key=armKey(i);if(armed.has(key))armed.delete(key);else armed.add(key);refreshArms();show('WHEEL',armed.size+' ARMED');});knob.addEventListener('pointercancel',()=>tapStart=null);let y=0,initial=0;
-   function set(x){v=Math.max(0,Math.min(1,x));positions[positionKey(i)]=v;marker.style.transform='rotate('+(-135+270*v)+'deg)';knob.setAttribute('aria-valuenow',String(Math.round(v*100)));show(label.textContent,Math.round(v*100)+'%');}
+   function set(x){v=Math.max(0,Math.min(1,x));positions[positionKey(i)]=v;marker.style.transform='rotate('+(-135+270*v)+'deg)';knob.setAttribute('aria-valuenow',String(Math.round(v*100)));show(label.textContent,Math.round(v*100)+'%');refreshChannels();}
    knob.setAttribute('aria-valuemin','0');knob.setAttribute('aria-valuemax','100');knob.setAttribute('aria-valuenow','50');
    knob.addEventListener('pointerdown',e=>{y=e.clientY;initial=v;knob.setPointerCapture(e.pointerId);e.preventDefault()});
    knob.addEventListener('pointermove',e=>{if(knob.hasPointerCapture(e.pointerId))set(initial+(y-e.clientY)/140)});
