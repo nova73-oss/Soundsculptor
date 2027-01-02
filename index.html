@@ -6,7 +6,7 @@
 .library-panel{position:absolute;inset:20px 0 0;background:#090d0c;z-index:8;display:none;flex-direction:column;gap:9px;padding:14px;overflow:auto;color:var(--brass)}.library-panel.open{display:flex}.library-title{font-size:14px;letter-spacing:.2em}.library-item{color:#998c73;font-size:12px;padding:5px 7px;border-left:2px solid transparent}.library-list{overflow:auto;min-height:40px;flex:1}.library-item{display:block;width:100%;text-align:left;margin:2px 0;overflow-wrap:anywhere}.library-item.selected{color:var(--brass);border-left-color:var(--brass);background:rgba(201,173,123,.07)}.library-panel .library-hint{font-size:11px;color:#a99b82}.wave{position:relative}
 .wave>.meter{position:absolute;top:0;left:0;right:0;z-index:5;border-radius:0;border-left:0;border-right:0;border-top:0;height:clamp(14px,2vw,20px);padding:3px 5px;gap:3px}.startup-splash{position:absolute;inset:22px 5% 5%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2}.startup-splash img{max-width:100%;max-height:100%;object-fit:contain}.startup-splash[hidden]{display:none}
 .parameter-value-overlay{position:absolute;right:4%;top:50%;transform:translateY(-50%);z-index:6;pointer-events:none;text-align:right;max-width:45%;color:var(--value-color,#c9ad7b);text-shadow:0 1px 4px #000;background:#050b09b8;border-radius:3px;padding:7px 10px;display:flex;flex-direction:column;gap:3px;align-items:flex-end}.parameter-value-overlay[hidden]{display:none}.parameter-value-overlay span{font-size:clamp(10px,1.4vw,14px);letter-spacing:.12em}.parameter-value-overlay strong{font-weight:400;font-size:clamp(24px,4.5vw,42px);line-height:1.1;font-variant-numeric:tabular-nums}.shift-pad[aria-pressed=true]{color:#d5d5d5}
-.readout span{min-width:0;min-height:22px;display:flex;align-items:center;justify-content:center;line-height:1.1}.readout span.active{outline:0}.readout.top span.dual-label{color:var(--red)}.readout.top span.dual-label.active{background:color-mix(in srgb,var(--red) 19%,transparent)}.wave-spectrum{position:absolute;top:20px;left:0;width:100%;height:36px;pointer-events:none;z-index:3;opacity:.65}
+.readout span{min-width:0;min-height:22px;display:flex;align-items:center;justify-content:center;line-height:1.1}.readout span.active{outline:0}.readout.top span.dual-label{color:#a5aaa8}.readout.top span.dual-label.active{background:color-mix(in srgb,#a5aaa8 19%,transparent)}.wave-spectrum{position:absolute;top:20px;left:0;width:100%;height:36px;pointer-events:none;z-index:3;opacity:.65}
 
 </style></head><body><main id="soundsculptor">
 <header><div class="brand">Soundsculptor</div></header>
@@ -54,7 +54,7 @@ function showParameterValue(value,unit='%'){
  const overlay=$('parameterValueOverlay');if(!overlay)return;
  $('parameterValueName').textContent=selectedParameterName();
  $('parameterValueNumber').textContent=String(value)+unit;
- overlay.style.setProperty('--value-color',state.selected.startsWith('upper')&&state.display==='SAMPLE'&&state.sampleLayer==='MAIN'?'var(--red)':layerColour()||'var(--brass)');overlay.hidden=false;
+ overlay.style.setProperty('--value-color',state.selected.startsWith('upper')&&state.display==='SAMPLE'&&state.sampleLayer==='MAIN'?'#a5aaa8':layerColour()||'var(--brass)');overlay.hidden=false;
  clearTimeout(valueOverlayTimer);valueOverlayTimer=setTimeout(()=>{overlay.hidden=true},1300);
 }
 function hideParameterValue(){clearTimeout(valueOverlayTimer);const overlay=$('parameterValueOverlay');if(overlay)overlay.hidden=true}
@@ -80,7 +80,7 @@ function refreshReadouts(){
    else if(state.activeElement==='WHEEL')text=[['SPRING','ROOT','DEPTH','INCR'],['CURVE','SET','SAVE','REC'],['BACK','CANCEL','RESET','INFO']][state.contextPage-1][i-1];
    else if(state.contextPage===1)text=regionActive()?['IN','OUT','POS','LENGTH'][i-1]:state.display==='SAMPLE'?['START A','END A','POS A','PITCH A'][i-1]:['START','END','POS','ZOOM'][i-1];
    else text=state.contextPage===2?['START B','END B','POS B','ZOOM']:['CUT','COPY','PASTE','UNDO'][i-1];
-   const active=state.selected===side+i;const label=el('span',active?'active':'',text);const dual=side==='upper'&&state.display==='SAMPLE'&&!regionActive()&&!activeLayerPages()&&state.contextPage===1&&i<=3;if(dual)label.classList.add('dual-label');else if(layerColour())label.style.color=layerColour();if(active)label.style.setProperty('--selection-color',dual?'var(--red)':layerColour()||'var(--brass)');r.append(label);
+   const active=state.selected===side+i;const label=el('span',active?'active':'',text);const dual=side==='upper'&&state.display==='SAMPLE'&&!regionActive()&&!activeLayerPages()&&state.contextPage===1&&i<=3;if(dual)label.classList.add('dual-label');else if(layerColour())label.style.color=layerColour();if(active)label.style.setProperty('--selection-color',dual?'#a5aaa8':layerColour()||'var(--brass)');r.append(label);
   }
  }
 }
