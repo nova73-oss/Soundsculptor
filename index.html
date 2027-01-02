@@ -47,7 +47,7 @@ function setShift(n){
    if(state.modeLevel==='CYCLE'){modePages[state.display]=state.contextPage;state.modeLevel='SET';state.contextPage=parameterPages[state.display]||1;showModeBadge(state.display)}
  globalShift=globalShift===n?0:n;
  layerPages[state.sampleLayer]=state.contextPage;state.sampleLayer=({1:'REGION',2:'WAVE EDIT',3:'SOUND TOOLS',4:'SEQUENCER',5:'WHEEL'})[globalShift]||'MAIN';
- hideParameterValue();state.selected=null;state.contextPage=layerPages[state.sampleLayer];state.activeElement=state.sampleLayer;
+ hideParameterValue();state.selected=null;state.contextPage=state.sampleLayer==='REGION'?1:layerPages[state.sampleLayer];state.activeElement=state.sampleLayer;
  for(let j=1;j<=5;j++){const b=$('globalShift'+j);b.setAttribute('aria-pressed',String(globalShift===j));b.style.removeProperty('--shift-color')}
  document.querySelectorAll('#upperDials .button,#lowerDials .button').forEach(b=>b.setAttribute('aria-pressed','false'));
  refreshReadouts();drawWave();announce(state.sampleLayer+' editing layer');
@@ -271,7 +271,7 @@ for(let i=0;i<16;i++){
  b.addEventListener('click',()=>{if(held){held=false;return}memory.slot=memory.bank*8+i%8;memory.slotLayer=i<8?'REGION':'SAMPLE';if(memory.pending){memoryPadAction();return}recallMemory();});
 }
 refreshMemoryButtons();
-for(let i=1;i<=5;i++)button($('assigns'),'assign'+i);
+for(let i=1;i<=5;i++){const b=button($('assigns'),'assign'+i);if(i<=3){b.setAttribute('aria-label',['Previous region','Play region','Next region'][i-1]);b.addEventListener('click',e=>{if(!regionActive())return;e.stopImmediatePropagation();[regionPrevious,playRegionPreview,regionNext][i-1]();},true)}}
 for(let i=0;i<32;i++)$('meter').append(el('span',''));$('meter').setAttribute('aria-valuenow','0');
 const wheel=$('wheel');let dragging=false,returnFrame=0;
 function rootValue(){return {LEFT:0,CENTER:50,RIGHT:100}[wheelConfig.root]}
