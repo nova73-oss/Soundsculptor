@@ -90,7 +90,7 @@ const names=['START','END','POS','ZOOM'];
     function cycleSliceMode(){if(!loadedBuffer){announce('LOAD a sample before slicing');return}slices.modeIndex=(slices.modeIndex+1)%sliceModes.length;if(slices.modeIndex===0){clearSlices();slices.modeIndex=0;showSliceChoice('OFF');announce('SLICE OFF');return}if(slices.modeIndex===9)slices.sensitivity=Math.min(.95,slices.sensitivity+.1);applySlices();showSliceChoice(sliceModes[slices.modeIndex])}
   function stopSlicePreview(){cancelAnimationFrame(slices.previewFrame);slices.previewFrame=0;const voice=slices.preview;slices.preview=null;if(voice){voice.source.onended=null;try{voice.source.stop()}catch(e){}try{voice.source.disconnect();voice.gain.disconnect()}catch(e){}}}
   async function triggerSlice(){
-   if(slices.preview){stopSlicePreview();announce('Slice stopped');return}
+   if(slices.preview){stopSlicePreview();if(sampleTriggerMode==='HOLD'){announce('Slice stopped');return}}
    if(!loadedBuffer){announce('LOAD a sample first');return}
    try{
     audioContext=audioContext||new (window.AudioContext||window.webkitAudioContext)();
@@ -134,7 +134,7 @@ const names=['START','END','POS','ZOOM'];
  refreshMemoryButtons();announce('Mapped '+total+' of '+count+' slices to REGION memories'+(count>16?' (16 max)':''));
 }
 function sliceControl(side,n){
- if(side==='lower'){[triggerSlice,toggleSliceLoop,()=>{if(slices.modeIndex>=0)applySlices();else announce('Choose DIVISIONS first')},clearSlices][n-1]();return}
+ if(side==='lower'){[triggerSlice,toggleSliceLoop,triggerSlice,clearSlices][n-1]();return}
  if(n===1){cycleSliceMode();return}
  if(n===2){announce('DIVISIONS '+(slices.modeIndex<0?'OFF':sliceModes[slices.modeIndex])+' · '+Math.max(0,slices.bounds.length-1)+' slices');return}
  if(n===3){storeSelectedSlice();return}
@@ -151,7 +151,7 @@ function regionDisplayAction(side,i,id){
  selectRegionOption(id);
 }
 function refreshReadouts(){
- const samplePages=[[['A START','A END','A POS','SPEED'],['GAIN','FADE IN','FADE OUT','PAN']],[['B OFFSET','B END','B POS','B FREE'],['GAIN B','FADE IN B','FADE OUT B','MIX']],[['SLICE','INFO','MEM','MAP'],['TRIGGER','LOOP','RESET','CLEAR']]];
+ const samplePages=[[['A START','A END','A POS','SPEED'],['GAIN','FADE IN','FADE OUT','PAN']],[['B OFFSET','B END','B POS','B FREE'],['GAIN B','FADE IN B','FADE OUT B','MIX']],[['SLICE','INFO','MEM','MAP'],['TRIGGER','LOOP','AUDITION','CLEAR']]];
  const contexts={MODULES:['SLOT 1','SLOT 2','SLOT 3','SLOT 4'],SETTINGS:['KEYBOARD','MIDI','METER','SYSTEM'],SAMPLE:['START','END','POS','ZOOM'],REGION:['FADE IN','FADE OUT','GAIN','PITCH'],UPPER:['START','END','POS','ZOOM'],LOWER:['START','END','POS','ZOOM']};
  for(const side of ['upper','lower']){
   const r=$(side+'Readout');r.style.color=layerColour()||'';r.style.setProperty('--selection-color',layerColour()||'var(--brass)');r.replaceChildren();
@@ -455,9 +455,10 @@ function returnWheelToRoot(){
 // Shared spring-wheel list navigator: one step on deflection, delayed repeat on hold.
 const jog={direction:0,timer:null,repeat:null};
 function bankWheelActive(){return regionActive()&&state.modeLevel==='SET'&&state.selected&&selectedParameterName()==='BANK'}
-function listActive(){return bankWheelActive()||!!state.menu||state.display==='LIBRARY'||(state.display==='SETTINGS'&&meterSettingsOpen)||state.modeMenuOpen===true||sliceActive()}
+function triggerWheelActive(){return sliceActive()&&state.selected==='lower1'}
+function listActive(){return triggerWheelActive()||bankWheelActive()||!!state.menu||state.display==='LIBRARY'||(state.display==='SETTINGS'&&meterSettingsOpen)||state.modeMenuOpen===true||sliceActive()}
 function jogStop(){clearTimeout(jog.timer);clearInterval(jog.repeat);jog.timer=null;jog.repeat=null;jog.direction=0}
-function jogStep(dir){if(bankWheelActive()){setMemoryBank(memory.bank+dir);return}
+function jogStep(dir){if(triggerWheelActive()){sampleTriggerMode=triggerModes[(triggerModes.indexOf(sampleTriggerMode)+dir+3)%3];showSliceChoice(sampleTriggerMode);announce('TRIGGER '+sampleTriggerMode);return}if(bankWheelActive()){setMemoryBank(memory.bank+dir);return}
  if(sliceActive()&&!state.menu){sliceNavigate(dir);return}
  if(state.menu&&!state.recording){const items=presets[state.menu];state.choice=Math.max(0,Math.min(items.length-1,state.choice+dir));showMenu()}
  else if(state.display==='SETTINGS'&&meterSettingsOpen){settingsIndex=Math.max(0,Math.min(settingsItems.length-1,settingsIndex+dir));showSettings()}
