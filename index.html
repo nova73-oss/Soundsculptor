@@ -134,7 +134,7 @@ const names=['START','END','POS','ZOOM'];
  refreshMemoryButtons();announce('Mapped '+total+' of '+count+' slices to REGION memories'+(count>16?' (16 max)':''));
 }
 function sliceControl(side,n){
- if(side==='lower'){[triggerSlice,toggleSliceLoop,triggerSlice,clearSlices][n-1]();return}
+ if(side==='lower'){[()=>{state.selected='lower1';refreshReadouts();triggerSlice()},toggleSliceLoop,()=>{if(slices.modeIndex>=0)applySlices();else announce('Choose SLICE first')},clearSlices][n-1]();return}
  if(n===1){cycleSliceMode();return}
  if(n===2){announce('DIVISIONS '+(slices.modeIndex<0?'OFF':sliceModes[slices.modeIndex])+' · '+Math.max(0,slices.bounds.length-1)+' slices');return}
  if(n===3){storeSelectedSlice();return}
@@ -151,7 +151,7 @@ function regionDisplayAction(side,i,id){
  selectRegionOption(id);
 }
 function refreshReadouts(){
- const samplePages=[[['A START','A END','A POS','SPEED'],['GAIN','FADE IN','FADE OUT','PAN']],[['B OFFSET','B END','B POS','B FREE'],['GAIN B','FADE IN B','FADE OUT B','MIX']],[['SLICE','INFO','MEM','MAP'],['TRIGGER','LOOP','AUDITION','CLEAR']]];
+ const samplePages=[[['A START','A END','A POS','SPEED'],['GAIN','FADE IN','FADE OUT','PAN']],[['B OFFSET','B END','B POS','B FREE'],['GAIN B','FADE IN B','FADE OUT B','MIX']],[['SLICE','INFO','MEM','MAP'],['TRIGGER','LOOP','RESET','CLEAR']]];
  const contexts={MODULES:['SLOT 1','SLOT 2','SLOT 3','SLOT 4'],SETTINGS:['KEYBOARD','MIDI','METER','SYSTEM'],SAMPLE:['START','END','POS','ZOOM'],REGION:['FADE IN','FADE OUT','GAIN','PITCH'],UPPER:['START','END','POS','ZOOM'],LOWER:['START','END','POS','ZOOM']};
  for(const side of ['upper','lower']){
   const r=$(side+'Readout');r.style.color=layerColour()||'';r.style.setProperty('--selection-color',layerColour()||'var(--brass)');r.replaceChildren();
@@ -170,7 +170,7 @@ function refreshReadouts(){
    else if(regionActive())text=regionPages[(state.contextPage-1)%2][1][i-1];else if(state.display==='SAMPLE'&&!regionActive())text=samplePages[state.contextPage-1][1][i-1];
    else if(state.contextPage===1)text=regionActive()?['IN','OUT','POS','LENGTH'][i-1]:state.display==='SAMPLE'?['A START','A END','A POS','SPEED'][i-1]:['START','END','POS','ZOOM'][i-1];
    else text=state.contextPage===2?['START B','END B','POS B','ZOOM']:['CUT','COPY','PASTE','UNDO'][i-1];
-   const active=state.selected===side+i||(regionActive()&&memory.infoOpen&&text==='INFO');const label=el('span',active?'active':'',text);const dual=state.display==='SAMPLE'&&state.modeLevel==='SET'&&state.sampleLayer==='MAIN'&&!regionActive()&&!activeLayerPages()&&state.contextPage===2&&i<=4;if(dual)label.classList.add('dual-label');else if(layerColour())label.style.color=layerColour();if(active)label.style.setProperty('--selection-color',dual?'#a5aaa8':layerColour()||'var(--brass)');r.append(label);
+   const active=state.selected===side+i||(regionActive()&&memory.infoOpen&&text==='INFO');const label=el('span',active?'active':'',text);const dual=state.display==='SAMPLE'&&state.modeLevel==='SET'&&state.sampleLayer==='MAIN'&&!regionActive()&&!activeLayerPages()&&state.contextPage===2&&i<=4;if(dual)label.classList.add('dual-label');else if(layerColour())label.style.color=layerColour();if(active)label.style.setProperty('--selection-color',dual?'#a5aaa8':layerColour()||'var(--brass)');if(i===5)label.style.setProperty('color','#f2f2f2');r.append(label);
   }
  }
 }
